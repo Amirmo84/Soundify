@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/config.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
-import 'features/dev/theme_preview_screen.dart';
+import 'features/auth/auth_gate.dart';
 
 /// Root widget: themes, Persian locale (→ RTL) and, from Step 3, the router.
 class SoundifyApp extends ConsumerWidget {
@@ -28,7 +28,7 @@ class SoundifyApp extends ConsumerWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
 
       // Temporary — replaced by MaterialApp.router (go_router) in Step 3.
-      home: const ThemePreviewScreen(),
+      home: const AuthGate(),
     );
   }
 }
