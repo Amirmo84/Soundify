@@ -69,18 +69,44 @@ void main() {
     });
   });
 
-  test('verify with a Persian-digit code signs the user in', () async {
+  test('verify (real server: no tokens) → verifiedNeedsPassword', () async {
     container.listen(otpControllerProvider, (_, _) {});
     await container.read(authControllerProvider.future);
     await otp().sendCode('a@b.co');
 
-    await otp().verify('۱۲۳۴۵۶');
+    final outcome = await otp().verify('۱۲۳۴۵۶'); // Persian digits
 
+    expect(outcome, OtpOutcome.verifiedNeedsPassword);
+    expect(storage.tokens, isNull);
+    expect(container.read(authControllerProvider).value!.isSignedIn, isFalse);
+    expect(state().isVerifying, isFalse);
+  });
+
+  test('verify after sign-up uses the password to sign in', () async {
+    container.listen(otpControllerProvider, (_, _) {});
+    await container.read(authControllerProvider.future);
+    await repo.register(email: 'n@b.co', username: 'n', password: 'passw0rd');
+    otp().startWithSentCode('n@b.co', password: 'passw0rd');
+
+    final outcome = await otp().verify('123456');
+
+    expect(outcome, OtpOutcome.signedIn);
+    expect(repo.loginCalls, 1);
     expect(storage.tokens?.accessToken, 'acc');
     final session = container.read(authControllerProvider).value!;
     expect(session.isSignedIn, isTrue);
     expect(session.user?.username, 'amir');
-    expect(state().isVerifying, isFalse);
+  });
+
+  test('verify signs in directly if the server returns tokens', () async {
+    repo.otpReturnsTokens = true;
+    container.listen(otpControllerProvider, (_, _) {});
+    await container.read(authControllerProvider.future);
+    await otp().sendCode('a@b.co');
+
+    expect(await otp().verify('123456'), OtpOutcome.signedIn);
+    expect(repo.loginCalls, 0);
+    expect(storage.tokens?.accessToken, 'acc');
   });
 
   test('wrong code throws ApiException and stays signed out', () async {

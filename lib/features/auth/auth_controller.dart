@@ -26,8 +26,18 @@ enum RegisterOutcome {
   signedIn,
 
   /// Server emailed a verification code; verify it with the OTP flow
-  /// (`OtpController.startWithSentCode`) to finish signing in.
+  /// (`OtpController.startWithSentCode`, passing the password) to finish.
   verificationRequired,
+}
+
+/// What happened after a correct emailed code was verified.
+enum OtpOutcome {
+  /// The user is signed in.
+  signedIn,
+
+  /// Email verified, but the server gave no tokens and we don't know the
+  /// password — the user has to log in with email + password.
+  verifiedNeedsPassword,
 }
 
 /// App-wide auth state. The router (Step 3) decides which screens to show
@@ -54,14 +64,34 @@ class AuthController extends AsyncNotifier<AuthSession> {
     state = AsyncData(await _sessionFromStoredTokens());
   }
 
-  /// Signs in with an emailed one-time code (`/auth/otp/verify/`).
-  Future<void> loginWithOtp({
+  /// Verifies an emailed code (`/auth/otp/verify/`), then signs in:
+  /// - with the tokens, if the server returned any;
+  /// - otherwise with [password], if known (right after sign-up);
+  /// - otherwise returns [OtpOutcome.verifiedNeedsPassword].
+  /// Throws [ApiException] (e.g. wrong / expired code).
+  Future<OtpOutcome> verifyCode({
     required String email,
     required String code,
+    String? password,
   }) async {
-    final tokens = await _repo.verifyOtp(email: email, code: code);
-    await ref.read(tokenStorageProvider).save(tokens);
-    state = AsyncData(await _sessionFromStoredTokens());
+    final result = await _repo.verifyOtp(email: email, code: code);
+    final tokens = result.tokens;
+    if (tokens != null) {
+      await ref.read(tokenStorageProvider).save(tokens);
+      state = AsyncData(await _sessionFromStoredTokens());
+      return OtpOutcome.signedIn;
+    }
+    if (!result.verified) {
+      throw const ApiException(
+        code: 'bad_response',
+        message: 'پاسخ سرور قابل پردازش نبود.',
+      );
+    }
+    if (password != null) {
+      await login(email: email, password: password);
+      return OtpOutcome.signedIn;
+    }
+    return OtpOutcome.verifiedNeedsPassword;
   }
 
   /// Registers the account. Throws [ApiException].

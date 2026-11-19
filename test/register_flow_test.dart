@@ -79,6 +79,7 @@ void main() {
   testWidgets('login with unverified account offers to send a code',
       (tester) async {
     final repo = FakeAuthRepository();
+    await repo.register(email: 'n@b.co', username: 'n', password: 'passw0rd');
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

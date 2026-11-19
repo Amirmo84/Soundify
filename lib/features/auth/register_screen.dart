@@ -40,10 +40,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     setState(() => _loading = true);
     try {
       final email = _email.text.trim();
+      final password = _password.text;
       final outcome = await ref.read(authControllerProvider.notifier).register(
             email: email,
             username: _username.text.trim(),
-            password: _password.text,
+            password: password,
             displayName: _displayName.text.trim(),
           );
       if (!mounted) return;
@@ -55,7 +56,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           // Server emailed a code: go straight to entering it.
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
-              builder: (_) => OtpScreen(initialEmail: email, verifyEmail: true),
+              builder: (_) => OtpScreen(
+                initialEmail: email,
+                verifyEmail: true,
+                password: password,
+              ),
             ),
           );
       }

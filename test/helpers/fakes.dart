@@ -4,6 +4,7 @@ import 'package:soundify/core/network/api_exception.dart';
 import 'package:soundify/core/storage/secure_token_storage.dart';
 import 'package:soundify/data/models/auth_tokens.dart';
 import 'package:soundify/data/models/otp_request_result.dart';
+import 'package:soundify/data/models/otp_verify_result.dart';
 import 'package:soundify/data/models/register_result.dart';
 import 'package:soundify/data/models/user.dart';
 import 'package:soundify/data/repositories/auth_repository.dart';
@@ -20,18 +21,32 @@ class MemoryTokenStorage extends SecureTokenStorage {
   Future<void> clear() async => tokens = null;
 }
 
-/// Auth repository that never touches the network.
+/// Auth repository that behaves like the real course server, in memory:
+/// - register → account created *unverified*, code "emailed", no tokens;
+/// - login → 400 wrong credentials, 403 if unverified, tokens otherwise;
+/// - otp/verify → marks the email verified, returns `{verified: true}` and
+///   NO tokens (unless [otpReturnsTokens] is set).
 class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository() : super(Dio());
 
   static const validCode = '123456';
-  final otpRequests = <String>[];
-  Duration resendAfter = const Duration(seconds: 60);
+  static const tokens = AuthTokens(accessToken: 'acc', refreshToken: 'ref');
+
+  /// email → password
+  final _passwords = <String, String>{};
+  final _verified = <String>{};
 
   final registered = <String>[];
+  final otpRequests = <String>[];
   int loginCalls = 0;
+  Duration resendAfter = const Duration(seconds: 60);
+  bool otpReturnsTokens = false;
 
-  /// Mirrors the real server: no tokens, a code is emailed.
+  void addVerifiedAccount(String email, String password) {
+    _passwords[email] = password;
+    _verified.add(email);
+  }
+
   @override
   Future<RegisterResult> register({
     required String email,
@@ -39,7 +54,15 @@ class FakeAuthRepository extends AuthRepository {
     required String password,
     String? displayName,
   }) async {
+    if (_passwords.containsKey(email)) {
+      throw const ApiException(
+        code: 'conflict',
+        message: 'exists',
+        statusCode: 409,
+      );
+    }
     registered.add(email);
+    _passwords[email] = password;
     return const RegisterResult(
       verificationRequired: true,
       message: 'Verification code sent to your email.',
@@ -52,11 +75,21 @@ class FakeAuthRepository extends AuthRepository {
     required String password,
   }) async {
     loginCalls++;
-    throw const ApiException(
-      code: 'email_not_verified',
-      message: 'not verified',
-      statusCode: 403,
-    );
+    if (_passwords[email] != password) {
+      throw const ApiException(
+        code: 'invalid_credentials',
+        message: 'ایمیل یا رمز عبور اشتباه است.',
+        statusCode: 400,
+      );
+    }
+    if (!_verified.contains(email)) {
+      throw const ApiException(
+        code: 'email_not_verified',
+        message: 'not verified',
+        statusCode: 403,
+      );
+    }
+    return tokens;
   }
 
   @override
@@ -66,7 +99,7 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<AuthTokens> verifyOtp({
+  Future<OtpVerifyResult> verifyOtp({
     required String email,
     required String code,
   }) async {
@@ -77,7 +110,11 @@ class FakeAuthRepository extends AuthRepository {
         statusCode: 400,
       );
     }
-    return const AuthTokens(accessToken: 'acc', refreshToken: 'ref');
+    _verified.add(email);
+    return OtpVerifyResult(
+      verified: true,
+      tokens: otpReturnsTokens ? tokens : null,
+    );
   }
 
   @override

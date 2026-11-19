@@ -69,12 +69,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
   }
 
-  void _openOtp() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
+  Future<void> _openOtp() async {
+    final verifiedEmail = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
         builder: (_) => OtpScreen(initialEmail: _email.text.trim()),
       ),
     );
+    // The code only verified the email (no tokens): finish with the password.
+    if (verifiedEmail == null || !mounted) return;
+    _email.text = verifiedEmail;
+    _password.clear();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('ایمیل شما تأیید شد. اکنون با رمز عبور وارد شوید.'),
+        ),
+      );
   }
 
   @override

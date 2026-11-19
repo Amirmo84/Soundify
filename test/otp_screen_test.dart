@@ -11,9 +11,11 @@ import 'package:soundify/features/dev/signed_in_placeholder.dart';
 import 'helpers/fakes.dart';
 
 void main() {
-  testWidgets('OTP flow: email → code with countdown → signed in',
+  testWidgets(
+      'OTP flow: email → code with countdown → verified → '
+      'back to login with email filled → password → signed in',
       (tester) async {
-    final repo = FakeAuthRepository();
+    final repo = FakeAuthRepository()..addVerifiedAccount('a@b.co', 'passw0rd');
     final storage = MemoryTokenStorage();
     await tester.pumpWidget(
       ProviderScope(
@@ -51,12 +53,23 @@ void main() {
     expect(find.text('کد نادرست است.'), findsOneWidget);
     expect(storage.tokens, isNull);
 
-    // Correct code typed in Persian digits → signed in, auth screens gone.
+    // Correct code (Persian digits). The server only verifies — no tokens —
+    // so we're sent back to login with the email filled in.
     await tester.enterText(find.byType(TextFormField), '۱۲۳۴۵۶');
     await tester.tap(find.text('تأیید و ورود'));
     await tester.pumpAndSettle();
-    expect(storage.tokens?.accessToken, 'acc');
+    expect(storage.tokens, isNull);
     expect(find.byType(OtpScreen), findsNothing);
+    expect(
+      find.text('ایمیل شما تأیید شد. اکنون با رمز عبور وارد شوید.'),
+      findsOneWidget,
+    );
+    expect(find.text('a@b.co'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'passw0rd');
+    await tester.tap(find.widgetWithText(FilledButton, 'ورود'));
+    await tester.pumpAndSettle();
+    expect(storage.tokens?.accessToken, 'acc');
     expect(find.byType(SignedInPlaceholder), findsOneWidget);
   });
 }

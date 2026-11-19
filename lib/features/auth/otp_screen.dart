@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import 'auth_controller.dart';
 import 'otp_controller.dart';
 import 'validators.dart';
 import 'widgets/auth_fields.dart';
@@ -14,15 +15,26 @@ import 'widgets/auth_header.dart';
 ///
 /// With [verifyEmail] it opens directly on step 2: used right after sign-up,
 /// when the server has already emailed a verification code to [initialEmail].
+///
+/// This server's verify endpoint returns no tokens. If the password isn't
+/// known, the screen pops with the verified email (a `String` result) so the
+/// login screen can prefill it and ask for the password.
 class OtpScreen extends ConsumerStatefulWidget {
-  const OtpScreen({super.key, this.initialEmail, this.verifyEmail = false})
-      : assert(!verifyEmail || initialEmail != null);
+  const OtpScreen({
+    super.key,
+    this.initialEmail,
+    this.verifyEmail = false,
+    this.password,
+  }) : assert(!verifyEmail || initialEmail != null);
 
   /// Prefilled from the login form, if the user already typed an email.
   final String? initialEmail;
 
   /// Code already sent (sign-up verification) — skip the email step.
   final bool verifyEmail;
+
+  /// Sign-up password, used to sign in automatically once verified.
+  final String? password;
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -40,7 +52,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     if (widget.verifyEmail) {
       // Providers can't be modified during build; do it right after.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _otp.startWithSentCode(widget.initialEmail!);
+        if (mounted) {
+          _otp.startWithSentCode(
+            widget.initialEmail!,
+            password: widget.password,
+          );
+        }
       });
     }
   }
@@ -83,9 +100,20 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   Future<void> _verify() async {
     if (!_codeFormKey.currentState!.validate()) return;
-    final ok = await _run(() => _otp.verify(_code.text));
-    // Signed in: drop the auth screens; the root shows the signed-in UI.
-    if (ok && mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    final email = ref.read(otpControllerProvider).email;
+    OtpOutcome? outcome;
+    final ok = await _run(() async => outcome = await _otp.verify(_code.text));
+    if (!ok || !mounted) return;
+    switch (outcome) {
+      case OtpOutcome.signedIn:
+        // Drop the auth screens; the root shows the signed-in UI.
+        Navigator.of(context).popUntil((r) => r.isFirst);
+      case OtpOutcome.verifiedNeedsPassword:
+        // Back to login with the email filled in.
+        Navigator.of(context).pop(email);
+      case null:
+        break;
+    }
   }
 
   void _changeEmail() {

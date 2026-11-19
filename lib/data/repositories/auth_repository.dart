@@ -6,6 +6,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/network/dio_client.dart';
 import '../models/auth_tokens.dart';
 import '../models/otp_request_result.dart';
+import '../models/otp_verify_result.dart';
 import '../models/register_result.dart';
 import '../models/user.dart';
 
@@ -58,8 +59,9 @@ class AuthRepository {
     return OtpRequestResult.fromJson(data);
   }
 
-  /// `POST /auth/otp/verify/` — exchanges the emailed code for tokens.
-  Future<AuthTokens> verifyOtp({
+  /// `POST /auth/otp/verify/` — checks the emailed code. On this server it
+  /// marks the email verified and returns no tokens (see [OtpVerifyResult]).
+  Future<OtpVerifyResult> verifyOtp({
     required String email,
     required String code,
   }) async {
@@ -68,7 +70,7 @@ class AuthRepository {
       'code': code,
     });
     _debugShape('otp/verify', data);
-    return _requireTokens(data);
+    return OtpVerifyResult.fromJson(data);
   }
 
   /// `GET /users/me/` (needs a token — added by the interceptor).

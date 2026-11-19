@@ -53,12 +53,16 @@ class OtpState {
 final otpControllerProvider =
     NotifierProvider.autoDispose<OtpController, OtpState>(OtpController.new);
 
-/// Flow: [sendCode] → user types code → [verify] (→ signed in).
+/// Flow: [sendCode] → user types code → [verify] → [OtpOutcome].
 /// [resend] is allowed once the countdown reaches 0.
 ///
 /// Methods throw [ApiException]; the UI shows `e.message`.
 class OtpController extends Notifier<OtpState> {
   late final Countdown _countdown;
+
+  /// Password from the sign-up form, kept in memory only for this flow, so a
+  /// verified new account can be signed in without retyping it.
+  String? _password;
 
   @override
   OtpState build() {
@@ -89,8 +93,10 @@ class OtpController extends Notifier<OtpState> {
   /// (right after sign-up). Starts the resend countdown, sends nothing.
   void startWithSentCode(
     String email, {
+    String? password,
     Duration resendAfter = OtpRequestResult.defaultResendAfter,
   }) {
+    _password = password;
     state = OtpState(email: email.trim().toLowerCase());
     _countdown.start(resendAfter);
   }
@@ -102,15 +108,16 @@ class OtpController extends Notifier<OtpState> {
     await sendCode(email);
   }
 
-  /// Step 2: verify the code; on success the auth state becomes signed in.
-  Future<void> verify(String code) async {
+  /// Step 2: verify the code. Returns null if ignored (busy / no email).
+  Future<OtpOutcome?> verify(String code) async {
     final email = state.email;
-    if (email == null || state.isBusy) return;
+    if (email == null || state.isBusy) return null;
     state = state.copyWith(isVerifying: true);
     try {
-      await ref.read(authControllerProvider.notifier).loginWithOtp(
+      return await ref.read(authControllerProvider.notifier).verifyCode(
             email: email,
             code: normalizeDigits(code.trim()),
+            password: _password,
           );
     } finally {
       // The provider may already be disposed if the UI navigated away.
@@ -121,6 +128,7 @@ class OtpController extends Notifier<OtpState> {
   /// Back to step 1 (e.g. the user typed the wrong email).
   void changeEmail() {
     _countdown.stop();
+    _password = null;
     state = const OtpState();
   }
 }
