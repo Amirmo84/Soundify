@@ -144,6 +144,15 @@ class AuthController extends AsyncNotifier<AuthSession> {
     return RegisterOutcome.signedIn;
   }
 
+  /// Re-fetches the profile (`/users/me/`). Throws [ApiException].
+  Future<void> reloadUser() async {
+    final user = await _repo.me();
+    // Ignore if the session ended meanwhile (e.g. refresh was rejected).
+    if (state.value?.isSignedIn ?? false) {
+      state = AsyncData(AuthSession.signedIn(user));
+    }
+  }
+
   Future<void> logout() async {
     await ref.read(tokenStorageProvider).clear();
     state = const AsyncData(AuthSession.signedOut());

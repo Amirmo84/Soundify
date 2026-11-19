@@ -11,18 +11,16 @@ import '../storage/secure_token_storage.dart';
 /// and the rest see the new token and just retry — only one refresh call.
 class AuthInterceptor extends QueuedInterceptor {
   AuthInterceptor({
-    required this.dio,
+    required this.bareDio,
     required this.storage,
-    required this.refreshDio,
     required this.onSessionExpired,
   });
 
-  /// Main client, used to retry the original request.
-  final Dio dio;
-
-  /// Bare client (no interceptors) for the refresh call itself, so a failing
-  /// refresh can't recurse into this interceptor.
-  final Dio refreshDio;
+  /// Client WITHOUT this interceptor, used for the refresh call and for the
+  /// retry. Retrying through the main client would deadlock: the retry's own
+  /// 401 would wait in this interceptor's error queue behind the request
+  /// that is waiting for it. It also means a retry is never refreshed twice.
+  final Dio bareDio;
 
   final SecureTokenStorage storage;
 
@@ -31,7 +29,6 @@ class AuthInterceptor extends QueuedInterceptor {
   final VoidCallback onSessionExpired;
 
   static const _refreshPath = '/auth/token/refresh/';
-  static const _retriedFlag = 'auth_retried';
 
   /// Auth endpoints that must not carry (or refresh) an access token.
   static bool _isAuthEndpoint(String path) => path.startsWith('/auth/');
@@ -60,8 +57,7 @@ class AuthInterceptor extends QueuedInterceptor {
 
     final shouldTryRefresh = err.response?.statusCode == 401 &&
         sentAuth != null &&
-        !_isAuthEndpoint(request.path) &&
-        request.extra[_retriedFlag] != true;
+        !_isAuthEndpoint(request.path);
     if (!shouldTryRefresh) return handler.next(err);
 
     final current = await storage.read();
@@ -85,9 +81,8 @@ class AuthInterceptor extends QueuedInterceptor {
           ...request.headers,
           'Authorization': 'Bearer ${fresh.accessToken}',
         },
-        extra: {...request.extra, _retriedFlag: true},
       );
-      handler.resolve(await dio.fetch<dynamic>(retry));
+      handler.resolve(await bareDio.fetch<dynamic>(retry));
     } on DioException catch (e) {
       handler.next(e);
     }
@@ -98,7 +93,7 @@ class AuthInterceptor extends QueuedInterceptor {
     final refreshToken = current.refreshToken;
     if (refreshToken == null) return null;
     try {
-      final res = await refreshDio.post<dynamic>(
+      final res = await bareDio.post<dynamic>(
         _refreshPath,
         // Same field name the login response uses for the refresh token.
         data: {'refresh': refreshToken},

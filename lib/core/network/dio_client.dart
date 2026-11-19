@@ -25,15 +25,19 @@ BaseOptions _baseOptions() => BaseOptions(
 /// The app's single configured HTTP client.
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(_baseOptions());
+  // For the token refresh + retry (see AuthInterceptor.bareDio).
+  final bareDio = Dio(_baseOptions());
 
-  // First, so it also logs the 401 that the auth interceptor then retries
-  // (the retry goes through the chain again and is logged as well).
-  if (kDebugMode) dio.interceptors.add(CompactLogInterceptor());
+  // Logging first, so the 401 that triggers a refresh is logged too; the
+  // refresh and the retry are logged by the bare client.
+  if (kDebugMode) {
+    dio.interceptors.add(CompactLogInterceptor());
+    bareDio.interceptors.add(CompactLogInterceptor());
+  }
 
   dio.interceptors.add(
     AuthInterceptor(
-      dio: dio,
-      refreshDio: Dio(_baseOptions()),
+      bareDio: bareDio,
       storage: ref.read(tokenStorageProvider),
       // Read lazily at call time (not while building) to avoid a provider cycle:
       // auth controller → repository → dio → interceptor → auth controller.
