@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/device_security_widgets.dart';
 import 'auth_controller.dart';
 import 'forgot_password_screen.dart';
 import 'otp_screen.dart';
@@ -112,6 +113,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const DeviceSecurityBanner(),
                     const AuthHeader(
                       title: 'خوش آمدید',
                       subtitle: 'برای شنیدن موسیقی وارد حساب خود شوید',

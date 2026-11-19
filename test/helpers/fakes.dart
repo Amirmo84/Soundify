@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:soundify/core/network/api_exception.dart';
 import 'package:soundify/core/security/biometric_service.dart';
+import 'package:soundify/core/security/device_security.dart';
 import 'package:soundify/core/storage/prefs.dart';
 import 'package:soundify/core/storage/secure_token_storage.dart';
 import 'package:soundify/data/models/auth_tokens.dart';
@@ -172,9 +173,29 @@ class FakeBiometricService extends BiometricService {
 }
 
 /// Overrides every test needs when the whole app is pumped: in-memory
-/// SharedPreferences (seeded with [prefs]) and a fake biometric sensor.
+/// SharedPreferences (seeded with [prefs]), a fake biometric sensor and a
+/// fixed device-security report.
+/// Device security stand-in returning a fixed [report].
+class FakeDeviceSecurityService extends DeviceSecurityService {
+  FakeDeviceSecurityService([this.report = secure]);
+
+  static const secure = DeviceSecurityReport(
+    rooted: false,
+    emulator: false,
+    developerMode: false,
+    usbDebugging: false,
+    externalStorage: false,
+  );
+
+  final DeviceSecurityReport report;
+
+  @override
+  Future<DeviceSecurityReport> check() async => report;
+}
+
 Future<List<Override>> appTestOverrides({
   FakeBiometricService? biometric,
+  DeviceSecurityReport deviceSecurity = FakeDeviceSecurityService.secure,
   Map<String, Object> prefs = const {},
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -183,5 +204,7 @@ Future<List<Override>> appTestOverrides({
         .overrideWithValue(await SharedPreferences.getInstance()),
     biometricServiceProvider
         .overrideWithValue(biometric ?? FakeBiometricService()),
+    deviceSecurityServiceProvider
+        .overrideWithValue(FakeDeviceSecurityService(deviceSecurity)),
   ];
 }

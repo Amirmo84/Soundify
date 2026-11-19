@@ -1,17 +1,304 @@
-# soundify
+# Soundify — Online Music Streaming App
 
-A new Flutter project.
+A Flutter (Android) music streaming app built for the Mobile Programming midterm.
+It talks to the course API at `https://soundify.easyfound.ir/api/v1`
+(docs: `https://soundify.easyfound.ir/docs`).
 
-## Getting Started
+The UI is **Persian, right-to-left**, with **light and dark** themes.
 
-This project is a starting point for a Flutter application.
+> **Status:** authentication & security are complete. Catalog / search /
+> playlists / favorites, the audio player, and the remaining screens (splash,
+> onboarding, home, library, profile) are next. Screens marked *temporary*
+> below are scaffolding that the router (Step 3) replaces.
 
-A few resources to get you started if this is your first Flutter project:
+---
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Contents
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. [Running the project](#1-running-the-project)
+2. [Features built so far](#2-features-built-so-far)
+3. [Architecture](#3-architecture)
+4. [Server API notes (observed behaviour)](#4-server-api-notes-observed-behaviour)
+5. [Tests](#5-tests)
+6. [Libraries](#6-libraries)
+7. [Project structure](#7-project-structure)
+
+---
+
+## 1. Running the project
+
+### Requirements
+
+| Tool | Version |
+|---|---|
+| Flutter | 3.47.5 (stable), Dart 3.13 |
+| Android | minSdk 24 (Android 7.0), compileSdk 36 |
+| JDK | 17 (Android Studio's bundled JBR works) |
+| CMake | any recent one on `PATH` (e.g. `brew install cmake ninja`) — see below |
+
+### Run
+
+```bash
+flutter pub get
+flutter run                      # debug, on a connected device
+flutter test                     # unit + widget tests
+flutter build apk --release --split-per-abi   # → app-arm64-v8a-release.apk
+```
+
+### If pub.dev / Google Maven are blocked (e.g. from Iran)
+
+The project is set up to build from mirrors:
+
+- **Dart packages** — use the Flutter China mirror:
+  ```bash
+  export PUB_HOSTED_URL=https://pub.flutter-io.cn
+  export FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn
+  ```
+- **Gradle / Maven** — `android/settings.gradle.kts` and
+  `android/build.gradle.kts` put the Aliyun mirrors in front of `google()` /
+  `mavenCentral()`; nothing to do.
+- **Android SDK platform** — plugins that pin an old `compileSdk`
+  (e.g. `safe_device` → 34) are raised to 36 automatically, so only an
+  installed platform is needed.
+- **CMake** — the `jni` plugin wants the SDK's CMake 3.22.1. If it can't be
+  downloaded, set your own version in `~/.gradle/gradle.properties`
+  (not `local.properties`, which Flutter rewrites):
+  ```properties
+  local.cmakeVersion=4.2.3
+  ```
+
+---
+
+## 2. Features built so far
+
+### 2.1 Sign-up & login
+
+- **Login** with email + password; **sign-up** with display name (optional),
+  username, email, password and password confirmation.
+- Client-side validation before anything is sent:
+  valid email, username 3–30 Latin letters/digits/`.`/`_`, password ≥ 8
+  characters with at least one letter and one digit, matching confirmation.
+- Latin inputs (email, username, password) are typed left-to-right inside the
+  RTL layout.
+- Server errors are shown as Persian messages (wrong password, email already
+  registered, no connection, timeout, server error…).
+- **Email verification:** the server creates accounts *unverified* and
+  emails a code. After sign-up the app goes straight to a "تأیید ایمیل"
+  screen; a correct code verifies the email and signs the user in
+  automatically (the sign-up password is kept in memory for that screen only).
+- Logging into an unverified account offers **"ارسال کد تأیید"** so the user
+  can finish verification later.
+
+### 2.2 One-time code (OTP)
+
+- "ورود با کد یک‌بار مصرف" on the login screen: enter email → code is emailed
+  → enter code.
+- **Resend countdown** ("ارسال مجدد کد تا 0:42") using the server's
+  `resend_after`; resend is only possible when it reaches 0.
+- The code field accepts **Persian / Arabic digits** (۱۲۳ → 123), and supports
+  Android one-time-code autofill.
+- Back from the code step returns to the email step; the email can be edited.
+- See [§4](#4-server-api-notes-observed-behaviour): the server's verify
+  endpoint returns no tokens, so after verifying the user logs in with their
+  password (email pre-filled). If the server starts returning tokens there,
+  the app signs in directly — no code change needed.
+
+### 2.3 Forgot password (two steps)
+
+1. Enter email → a reset code is emailed.
+2. Enter the code + new password + confirmation → password is changed and the
+   user is **signed in with the new password** automatically.
+
+Same resend countdown, digit handling and back behaviour as OTP (both flows
+share one implementation, see `email_code_flow.dart`).
+
+### 2.4 Session management
+
+- **Secure token storage:** access & refresh tokens are stored only with
+  `flutter_secure_storage` (AES, key kept in the Android Keystore).
+  **Nothing token-related is written to SharedPreferences** — it only holds the
+  non-secret "biometric on/off" flag.
+- **Automatic token renewal** (`AuthInterceptor`):
+  - attaches `Authorization: Bearer <access>` to every request (except
+    `/auth/*`);
+  - on **401**, calls `/auth/token/refresh/` with the refresh token, saves the
+    new tokens and **retries the original request** — the user notices nothing;
+  - if several requests fail at once, **only one refresh** is made; the others
+    wait and reuse the new token;
+  - the user is logged out **only** if the refresh token itself is rejected.
+  - Verified on the real server:
+    `401 GET /users/me/ → 200 POST /auth/token/refresh/ → 200 GET /users/me/`.
+- **Session restore:** on start the app reads the saved tokens and loads the
+  profile; being offline at startup does **not** log the user out.
+
+### 2.5 Biometric login
+
+- A **"ورود با اثر انگشت"** switch (fingerprint / face). Turning it on requires
+  a successful scan first; it's disabled with an explanation if the phone has
+  no sensor or nothing enrolled.
+- On the next app start with a saved session, a **lock screen** prompts
+  automatically. Cancel → stays locked (no error); "ورود با رمز عبور" → logs out.
+- A fresh login never shows the lock; logging out / session expiry turns
+  biometrics off so it never carries over to another account.
+- The system prompt is in Persian; device PIN is not accepted as a fallback.
+
+### 2.6 Device security check
+
+Checks run once per launch (`safe_device`) and are shown to the user:
+
+| Check | Severity |
+|---|---|
+| Rooted device | 🔴 not secure |
+| Emulator | 🔴 not secure |
+| Developer options | 🟠 warning |
+| USB debugging | 🟠 warning |
+| Installed on external storage | 🟠 warning |
+
+- A **status card** shows the verdict and each check
+  (شناسایی نشد / شناسایی شد / نامشخص).
+- A **red banner** appears on the login screen (and signed-in screen) only on
+  a rooted device or emulator.
+- A check that fails to run shows "نامشخص" and never raises a false alarm.
+
+### 2.7 UI foundation
+
+- **Persian RTL** for the whole app via the `fa_IR` locale (rows, icons, back
+  arrows, text fields all mirror automatically).
+- **Vazirmatn** font bundled in the app (no runtime download).
+- **Material 3 light & dark themes** (violet brand colour, near-black dark
+  surfaces); follows the system setting.
+- All on-screen messages (SnackBars) use one red style.
+
+### 2.8 Developer aids (debug builds only)
+
+- One-line request log: `[dio] 200 POST /auth/login/ (312 ms)` —
+  never logs headers or bodies (no tokens/passwords in logs).
+- "آزمایش تمدید توکن" card on the temporary signed-in screen: corrupts the
+  access token so the automatic refresh can be watched on a real device.
+
+---
+
+## 3. Architecture
+
+**State management: Riverpod 3.** Layers depend only downward:
+
+```
+features/*  (screens + controllers)     ← UI and screen state
+   │  ref.watch / ref.read
+data/repositories  (AuthRepository)     ← one method per API endpoint
+   │
+core/network  (Dio + interceptors)      ← HTTP, tokens, errors, logging
+core/storage, core/security             ← secure storage, prefs, biometrics, device checks
+```
+
+| Piece | Role |
+|---|---|
+| `dioProvider` | The single configured Dio client (base URL, timeouts, JSON, logging, `AuthInterceptor`). |
+| `ApiException` | The only error type the UI sees; turns server errors `{error:{code,message}}`, timeouts and connection errors into Persian messages. |
+| `AuthRepository` | register, login, OTP request/verify, password reset request/confirm, `/users/me/`. |
+| `authControllerProvider` | App-wide session state (`signedIn(user)` / `signedOut`); login, OTP verify, reset, register, logout, session restore. |
+| `EmailCodeController` | Shared base for "email a code → countdown → submit" flows; `OtpController` and `PasswordResetController` extend it. |
+| `biometricEnabledProvider`, `appLockProvider` | Biometric setting and startup lock. |
+| `deviceSecurityProvider` | Cached device security report. |
+| `AuthGate` *(temporary)* | Shows login / biometric lock / signed-in screen from the auth state; replaced by go_router redirects in Step 3. |
+
+Screens keep only local UI state (form fields, loading spinners); all logic
+lives in controllers so it can be unit-tested without widgets.
+
+---
+
+## 4. Server API notes (observed behaviour)
+
+The exam's API table doesn't give request/response bodies; these were
+confirmed against the live server:
+
+| Endpoint | Request | Response |
+|---|---|---|
+| `POST /auth/register/` | `email, username, password (≥8), display_name?` | `{message, user_id, verification_required}` — **no tokens**; a code is emailed |
+| `POST /auth/login/` | `email, password` | `{access, refresh, user:{id, username, email, display_name, avatar_url}}`; **403** while the email is unverified |
+| `POST /auth/otp/request/` | `email` | `{message, expires_in, resend_after}` |
+| `POST /auth/otp/verify/` | `email, code` | `{message, verified}` — **no tokens** (see below) |
+| `POST /auth/password/reset/request/` | `email` | code emailed |
+| `POST /auth/password/reset/confirm/` | `email`, the code, `new_password` | 200 on success (the code is sent as both `code` and `verification_code`; which key the server reads isn't confirmed yet) |
+| `POST /auth/token/refresh/` | `refresh` | `{access, refresh?}` |
+| `GET /users/me/` | Bearer token | user object |
+
+- All paths end with a trailing `/`.
+- Lists use `{count, next, previous, results}`; errors use
+  `{error: {code, message, details}}`.
+
+**Deviation from the exam's API table:** `/auth/otp/verify/` is described as
+"تأیید کد و دریافت توکن" (verify code and receive token), but the server only
+marks the email as verified and returns `{message, verified}` without tokens —
+for both new and already-verified accounts. Pure code-only login is therefore
+not possible against this server; the app verifies the code and then asks for
+the password (email pre-filled). The app already accepts tokens from this
+endpoint, so it will sign in directly if the server is changed.
+
+---
+
+## 5. Tests
+
+`flutter test` — **51 tests**, no network or device needed (fake server,
+in-memory storage, fake biometric sensor and fake security checker in
+`test/helpers/fakes.dart`).
+
+| File | Covers |
+|---|---|
+| `auth_interceptor_test.dart` | token attached; 401 → refresh → retry; one refresh for simultaneous 401s; failed refresh logs out; retried 401 doesn't hang |
+| `auth_unit_test.dart` | parsing of the real server responses; login uses the user from the response; validators |
+| `register_flow_test.dart` | sign-up → verification screen → signed in; unverified login offers a code |
+| `otp_controller_test.dart`, `otp_screen_test.dart` | countdown, resend rules, Persian digits, wrong code, full OTP screen flow |
+| `password_reset_test.dart` | reset endpoint, new password works / old doesn't, wrong code, full screen flow |
+| `biometric_test.dart` | enabling needs a scan, startup lock, cancel/retry, "use password", no lock after fresh login |
+| `device_security_test.dart` | verdict rules, banner for root/emulator only, status card rows |
+| `widget_test.dart` | app starts in Persian RTL; login form validation |
+
+---
+
+## 6. Libraries
+
+| Package | Used for |
+|---|---|
+| `flutter_riverpod` | State management |
+| `dio` | HTTP client, interceptors |
+| `flutter_secure_storage` | Encrypted token storage |
+| `shared_preferences` | Non-secret settings (biometric flag) |
+| `local_auth`, `local_auth_android` | Fingerprint / face login |
+| `safe_device` | Root / emulator / developer-mode detection |
+| `flutter_localizations`, `intl` | Persian locale, RTL |
+| `go_router` | Routing *(Step 3)* |
+| `just_audio`, `just_audio_background`, `audio_session` | Streaming playback, background audio, media notification *(Step 8)* |
+| `cached_network_image` | Album covers *(Step 6)* |
+| `smooth_page_indicator` | Onboarding slider *(Step 3)* |
+| `fake_async` *(dev)* | Testing countdown timers |
+
+Font: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL OFL 1.1,
+`assets/fonts/OFL.txt`).
+
+---
+
+## 7. Project structure
+
+```
+lib/
+  main.dart                     app start: SharedPreferences, ProviderScope
+  app.dart                      MaterialApp: themes, fa_IR locale (RTL)
+  core/
+    config.dart                 base URL, timeouts
+    network/                    Dio client, AuthInterceptor, ApiException, logger
+    storage/                    secure token storage, SharedPreferences
+    security/                   biometric service, device security checks
+    theme/                      colours, light/dark themes, theme mode
+    utils/                      countdown timer, Persian→ASCII digits
+  data/
+    models/                     AuthTokens, User, LoginResult, Register/Otp results
+    repositories/               AuthRepository
+  features/
+    auth/                       login, register, OTP, forgot password,
+                                biometric lock, controllers, validators, widgets
+    dev/                        temporary signed-in screen (+ debug tools)
+  shared/widgets/               device security banner & card
+test/                           unit + widget tests, helpers/fakes.dart
+android/                        manifest (permissions, audio service), Gradle mirrors
+```

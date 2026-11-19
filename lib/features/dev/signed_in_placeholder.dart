@@ -9,6 +9,7 @@ import '../../core/theme/theme_mode_provider.dart';
 import '../auth/auth_controller.dart';
 import '../auth/biometric_lock_screen.dart';
 import '../auth/widgets/auth_fields.dart';
+import '../../shared/widgets/device_security_widgets.dart';
 
 /// TEMPORARY signed-in screen to test login/sign-up on a device.
 /// Replaced by the real home / profile screens in Steps 3 and 10.
@@ -39,6 +40,7 @@ class SignedInPlaceholder extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(Space.s24),
         children: [
+          const DeviceSecurityBanner(),
           const Icon(Icons.check_circle, size: 64, color: AppPalette.success),
           const SizedBox(height: Space.s16),
           Text(
@@ -72,6 +74,8 @@ class SignedInPlaceholder extends ConsumerWidget {
             ),
           const SizedBox(height: Space.s24),
           const Card(child: BiometricSwitchTile()),
+          const SizedBox(height: Space.s16),
+          const DeviceSecurityCard(),
           const SizedBox(height: Space.s24),
           if (kDebugMode) ...[
             const _TokenRefreshDebugCard(),
