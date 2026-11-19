@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/app_message.dart';
 import 'auth_controller.dart';
 import 'otp_screen.dart';
 import 'validators.dart';
@@ -65,7 +66,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           );
       }
     } on ApiException catch (e) {
-      if (mounted) showErrorSnackBar(context, e.message);
+      if (mounted) {
+        showAppMessage(context, e.message, type: MessageType.error);
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/security/biometric_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/app_message.dart';
 import 'auth_controller.dart';
 import 'biometric_controller.dart';
 import 'widgets/auth_fields.dart';
@@ -35,7 +36,9 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
     if (!mounted) return;
     setState(() => _prompting = false);
     final message = result.message;
-    if (message != null) showErrorSnackBar(context, message);
+    if (message != null) {
+      showAppMessage(context, message, type: MessageType.error);
+    }
   }
 
   @override
@@ -110,11 +113,13 @@ class _BiometricSwitchTileState extends ConsumerState<BiometricSwitchTile> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (result == BiometricResult.success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ورود با اثر انگشت فعال شد.')),
+      showAppMessage(
+        context,
+        'ورود با اثر انگشت فعال شد.',
+        type: MessageType.success,
       );
     } else if (result.message != null) {
-      showErrorSnackBar(context, result.message!);
+      showAppMessage(context, result.message!, type: MessageType.error);
     }
   }
 

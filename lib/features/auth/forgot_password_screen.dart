@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import 'password_reset_controller.dart';
 import 'validators.dart';
+import '../../shared/widgets/app_message.dart';
 import 'widgets/auth_fields.dart';
 import 'widgets/auth_header.dart';
 import 'widgets/email_code_widgets.dart';
@@ -53,9 +54,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     _code.clear();
     final ok = await runWithErrorSnackBar(context, _reset.resend);
     if (ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('کد جدید ارسال شد.')),
-      );
+      showAppMessage(context, 'کد جدید ارسال شد.', type: MessageType.success);
     }
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/device_security_widgets.dart';
+import '../../shared/widgets/app_message.dart';
 import 'auth_controller.dart';
 import 'forgot_password_screen.dart';
 import 'otp_screen.dart';
@@ -48,7 +49,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (e.isAccountNotVerified) {
         _offerVerification();
       } else {
-        showErrorSnackBar(context, e.message);
+        showAppMessage(context, e.message, type: MessageType.error);
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -57,18 +58,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   /// Account exists but its email isn't verified: offer to send a code.
   void _offerVerification() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 8),
-          content: const Text('ایمیل این حساب هنوز تأیید نشده است.'),
-          action: SnackBarAction(
-            label: 'ارسال کد تأیید',
-            onPressed: _openOtp,
-          ),
-        ),
-      );
+    showAppMessage(
+      context,
+      'ایمیل این حساب هنوز تأیید نشده است.',
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(label: 'ارسال کد تأیید', onPressed: _openOtp),
+    );
   }
 
   Future<void> _openOtp() => _openSideFlow(
@@ -95,9 +90,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (email == null || !mounted) return;
     _email.text = email;
     _password.clear();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(doneMessage)));
+    showAppMessage(context, doneMessage, type: MessageType.success);
   }
 
   @override

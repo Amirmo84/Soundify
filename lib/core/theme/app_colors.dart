@@ -31,6 +31,12 @@ abstract final class AppPalette {
 
   static const success = Color(0xFF2EBD85);
   static const error = Color(0xFFFF5A5F);
+
+  // Bottom message backgrounds (white text/icon on top, same in both themes;
+  // a shade darker than success/error so white text stays readable).
+  static const messageSuccess = Color(0xFF1E8A57);
+  static const messageError = Color(0xFFD93F45);
+  static const messageInfo = Color(0xFF3F51B5);
 }
 
 /// Spacing scale (logical pixels).

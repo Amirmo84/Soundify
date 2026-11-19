@@ -9,6 +9,7 @@ import '../../core/theme/theme_mode_provider.dart';
 import '../auth/auth_controller.dart';
 import '../auth/biometric_lock_screen.dart';
 import '../auth/widgets/auth_fields.dart';
+import '../../shared/widgets/app_message.dart';
 import '../../shared/widgets/device_security_widgets.dart';
 
 /// TEMPORARY signed-in screen to test login/sign-up on a device.
@@ -113,9 +114,7 @@ class _TokenRefreshDebugCard extends ConsumerWidget {
         ),
       );
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('توکن دسترسی خراب شد.')),
-        );
+        showAppMessage(context, 'توکن دسترسی خراب شد.');
       }
     }
 
@@ -125,8 +124,10 @@ class _TokenRefreshDebugCard extends ConsumerWidget {
         () => ref.read(authControllerProvider.notifier).reloadUser(),
       );
       if (ok && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('پروفایل دریافت شد.')),
+        showAppMessage(
+          context,
+          'پروفایل دریافت شد.',
+          type: MessageType.success,
         );
       }
     }

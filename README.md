@@ -167,7 +167,9 @@ Checks run once per launch (`safe_device`) and are shown to the user:
 - **Vazirmatn** font bundled in the app (no runtime download).
 - **Material 3 light & dark themes** (violet brand colour, near-black dark
   surfaces); follows the system setting.
-- All on-screen messages (SnackBars) use one red style.
+- Bottom messages come in three types, each with its own colour and icon
+  (`showAppMessage`): **success** (green ✓), **error** (red ⚠), **info**
+  (blue ⓘ).
 
 ### 2.8 Developer aids (debug builds only)
 
@@ -239,7 +241,7 @@ endpoint, so it will sign in directly if the server is changed.
 
 ## 5. Tests
 
-`flutter test` — **51 tests**, no network or device needed (fake server,
+`flutter test` — **57 tests**, no network or device needed (fake server,
 in-memory storage, fake biometric sensor and fake security checker in
 `test/helpers/fakes.dart`).
 
@@ -253,6 +255,7 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `biometric_test.dart` | enabling needs a scan, startup lock, cancel/retry, "use password", no lock after fresh login |
 | `device_security_test.dart` | verdict rules, banner for root/emulator only, status card rows |
 | `widget_test.dart` | app starts in Persian RTL; login form validation |
+| `app_message_test.dart` | success / error / info message colours and icons, light & dark |
 
 ---
 
@@ -298,7 +301,7 @@ lib/
     auth/                       login, register, OTP, forgot password,
                                 biometric lock, controllers, validators, widgets
     dev/                        temporary signed-in screen (+ debug tools)
-  shared/widgets/               device security banner & card
+  shared/widgets/               bottom messages, device security banner & card
 test/                           unit + widget tests, helpers/fakes.dart
 android/                        manifest (permissions, audio service), Gradle mirrors
 ```

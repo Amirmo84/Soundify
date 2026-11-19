@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../shared/widgets/app_message.dart';
 
 /// Text field for Latin input (email, username) inside the RTL app:
 /// typed text runs left-to-right while the label and icon stay RTL.
@@ -127,16 +128,7 @@ class LoadingButton extends StatelessWidget {
   }
 }
 
-void showErrorSnackBar(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      // Red comes from the app's SnackBar theme.
-      SnackBar(content: Text(message)),
-    );
-}
-
-/// Runs [action]; an [ApiException] is shown as an error SnackBar.
+/// Runs [action]; an [ApiException] is shown as an error message.
 /// Returns false if it failed.
 Future<bool> runWithErrorSnackBar(
   BuildContext context,
@@ -147,7 +139,9 @@ Future<bool> runWithErrorSnackBar(
     await action();
     return true;
   } on ApiException catch (e) {
-    if (context.mounted) showErrorSnackBar(context, e.message);
+    if (context.mounted) {
+      showAppMessage(context, e.message, type: MessageType.error);
+    }
     return false;
   }
 }
