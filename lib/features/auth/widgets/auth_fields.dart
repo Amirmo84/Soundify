@@ -131,10 +131,8 @@ void showErrorSnackBar(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Theme.of(context).colorScheme.error,
-      ),
+      // Red comes from the app's SnackBar theme.
+      SnackBar(content: Text(message)),
     );
 }
 

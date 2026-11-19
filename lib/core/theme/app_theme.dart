@@ -190,10 +190,18 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(Radii.lg),
         ),
       ),
+      // Every app message (SnackBar) is red in both themes, so none falls
+      // back to Material's light "inverse surface" background.
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: rounded,
-        contentTextStyle: const TextStyle(fontFamily: fontFamily),
+        backgroundColor: AppPalette.error,
+        contentTextStyle: const TextStyle(
+          fontFamily: fontFamily,
+          color: Colors.white,
+        ),
+        actionTextColor: Colors.white,
+        closeIconColor: Colors.white,
       ),
       listTileTheme: ListTileThemeData(
         iconColor: scheme.onSurfaceVariant,
