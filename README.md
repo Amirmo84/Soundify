@@ -165,6 +165,11 @@ Checks run once per launch (`safe_device`) and are shown to the user:
 - **Persian RTL** for the whole app via the `fa_IR` locale (rows, icons, back
   arrows, text fields all mirror automatically).
 - **Vazirmatn** font bundled in the app (no runtime download).
+- **App icon** from `assets/logo`: an adaptive icon (logo gradient + white
+  glyph, fits every launcher mask shape), a monochrome layer for Android 13+
+  themed icons, and the full logo for older Android. To regenerate:
+  `python3 tool/make_launcher_layers.py assets/logo assets/logo/launcher`
+  then `dart run flutter_launcher_icons`.
 - **Material 3 light & dark themes** (violet brand colour, near-black dark
   surfaces); follows the system setting.
 - Bottom messages come in three types, each with its own colour and icon
@@ -275,6 +280,7 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `cached_network_image` | Album covers *(Step 6)* |
 | `smooth_page_indicator` | Onboarding slider *(Step 3)* |
 | `fake_async` *(dev)* | Testing countdown timers |
+| `flutter_launcher_icons` *(dev)* | Generates the Android app icon |
 
 Font: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL OFL 1.1,
 `assets/fonts/OFL.txt`).
