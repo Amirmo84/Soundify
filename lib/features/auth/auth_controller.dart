@@ -22,7 +22,7 @@ class AuthSession {
 
 /// What happened after a successful `register` call.
 enum RegisterOutcome {
-  /// Tokens received; the user is signed in.
+  /// No verification needed; the user is signed in.
   signedIn,
 
   /// Server emailed a verification code; verify it with the OTP flow
@@ -59,9 +59,13 @@ class AuthController extends AsyncNotifier<AuthSession> {
   /// Throws [ApiException]; the screen shows its message. State only changes
   /// on success, so the UI keeps its own loading indicator meanwhile.
   Future<void> login({required String email, required String password}) async {
-    final tokens = await _repo.login(email: email, password: password);
-    await ref.read(tokenStorageProvider).save(tokens);
-    state = AsyncData(await _sessionFromStoredTokens());
+    final result = await _repo.login(email: email, password: password);
+    await ref.read(tokenStorageProvider).save(result.tokens);
+    // The login response already contains the user — no /users/me/ call.
+    final user = result.user;
+    state = AsyncData(
+      user != null ? AuthSession.signedIn(user) : await _sessionFromStoredTokens(),
+    );
   }
 
   /// Verifies an emailed code (`/auth/otp/verify/`), then signs in:
@@ -96,9 +100,9 @@ class AuthController extends AsyncNotifier<AuthSession> {
 
   /// Registers the account. Throws [ApiException].
   ///
-  /// The course server doesn't return tokens here: it emails a verification
-  /// code and refuses logins (403) until it's verified, so this normally
-  /// returns [RegisterOutcome.verificationRequired] without signing in.
+  /// The server emails a verification code and refuses logins (403) until
+  /// it's verified, so this normally returns
+  /// [RegisterOutcome.verificationRequired] without signing in.
   Future<RegisterOutcome> register({
     required String email,
     required String username,
@@ -111,15 +115,9 @@ class AuthController extends AsyncNotifier<AuthSession> {
       password: password,
       displayName: displayName,
     );
-    final tokens = result.tokens;
-    if (tokens != null) {
-      await ref.read(tokenStorageProvider).save(tokens);
-      state = AsyncData(await _sessionFromStoredTokens());
-      return RegisterOutcome.signedIn;
-    }
     if (result.verificationRequired) return RegisterOutcome.verificationRequired;
 
-    // No tokens and no verification needed: the account is active.
+    // No verification needed: the account is already active.
     await login(email: email, password: password);
     return RegisterOutcome.signedIn;
   }

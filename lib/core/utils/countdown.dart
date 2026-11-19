@@ -13,9 +13,6 @@ class Countdown {
   Timer? _timer;
   int _left = 0;
 
-  int get secondsLeft => _left;
-  bool get isRunning => _timer?.isActive ?? false;
-
   void start(Duration duration) {
     stop();
     _left = duration.inSeconds;

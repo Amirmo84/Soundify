@@ -30,17 +30,16 @@ abstract final class AppPalette {
   static const lightOutline = Color(0xFFD4D1E0);
 
   static const success = Color(0xFF2EBD85);
-  static const warning = Color(0xFFF5A623);
   static const error = Color(0xFFFF5A5F);
 }
 
 /// Spacing scale (logical pixels).
 abstract final class Space {
-  static const s4 = 4.0, s8 = 8.0, s12 = 12.0, s16 = 16.0, s20 = 20.0;
-  static const s24 = 24.0, s32 = 32.0, s40 = 40.0, s48 = 48.0;
+  static const s8 = 8.0, s12 = 12.0, s16 = 16.0, s20 = 20.0;
+  static const s24 = 24.0, s32 = 32.0;
 }
 
 /// Corner radius scale.
 abstract final class Radii {
-  static const sm = 8.0, md = 12.0, lg = 16.0, xl = 24.0, full = 999.0;
+  static const sm = 8.0, md = 12.0, lg = 16.0, xl = 24.0;
 }

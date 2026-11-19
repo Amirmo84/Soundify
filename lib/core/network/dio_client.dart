@@ -6,6 +6,7 @@ import '../../features/auth/auth_controller.dart';
 import '../config.dart';
 import '../storage/secure_token_storage.dart';
 import 'auth_interceptor.dart';
+import 'compact_log_interceptor.dart';
 
 final tokenStorageProvider = Provider<SecureTokenStorage>(
   (ref) => SecureTokenStorage(),
@@ -25,6 +26,10 @@ BaseOptions _baseOptions() => BaseOptions(
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(_baseOptions());
 
+  // First, so it also logs the 401 that the auth interceptor then retries
+  // (the retry goes through the chain again and is logged as well).
+  if (kDebugMode) dio.interceptors.add(CompactLogInterceptor());
+
   dio.interceptors.add(
     AuthInterceptor(
       dio: dio,
@@ -36,20 +41,5 @@ final dioProvider = Provider<Dio>((ref) {
           ref.read(authControllerProvider.notifier).onSessionExpired(),
     ),
   );
-
-  if (kDebugMode) {
-    // Method, URL and status only — bodies may contain tokens or passwords.
-    dio.interceptors.add(
-      LogInterceptor(
-        request: true,
-        requestHeader: false,
-        requestBody: false,
-        responseHeader: false,
-        responseBody: false,
-        error: true,
-        logPrint: (o) => debugPrint('[dio] $o'),
-      ),
-    );
-  }
   return dio;
 });

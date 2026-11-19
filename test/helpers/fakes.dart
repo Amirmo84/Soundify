@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:soundify/core/network/api_exception.dart';
 import 'package:soundify/core/storage/secure_token_storage.dart';
 import 'package:soundify/data/models/auth_tokens.dart';
+import 'package:soundify/data/models/login_result.dart';
 import 'package:soundify/data/models/otp_request_result.dart';
 import 'package:soundify/data/models/otp_verify_result.dart';
 import 'package:soundify/data/models/register_result.dart';
@@ -39,6 +40,7 @@ class FakeAuthRepository extends AuthRepository {
   final registered = <String>[];
   final otpRequests = <String>[];
   int loginCalls = 0;
+  int meCalls = 0;
   Duration resendAfter = const Duration(seconds: 60);
   bool otpReturnsTokens = false;
 
@@ -63,14 +65,11 @@ class FakeAuthRepository extends AuthRepository {
     }
     registered.add(email);
     _passwords[email] = password;
-    return const RegisterResult(
-      verificationRequired: true,
-      message: 'Verification code sent to your email.',
-    );
+    return const RegisterResult(verificationRequired: true);
   }
 
   @override
-  Future<AuthTokens> login({
+  Future<LoginResult> login({
     required String email,
     required String password,
   }) async {
@@ -89,7 +88,7 @@ class FakeAuthRepository extends AuthRepository {
         statusCode: 403,
       );
     }
-    return tokens;
+    return LoginResult(tokens: tokens, user: user);
   }
 
   @override
@@ -117,7 +116,11 @@ class FakeAuthRepository extends AuthRepository {
     );
   }
 
+  static const user = User(id: '1', email: 'a@b.co', username: 'amir');
+
   @override
-  Future<User> me() async =>
-      const User(id: '1', email: 'a@b.co', username: 'amir');
+  Future<User> me() async {
+    meCalls++;
+    return user;
+  }
 }

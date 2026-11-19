@@ -100,8 +100,8 @@ class AuthInterceptor extends QueuedInterceptor {
     try {
       final res = await refreshDio.post<dynamic>(
         _refreshPath,
-        // Field name isn't documented; send both common spellings.
-        data: {'refresh': refreshToken, 'refresh_token': refreshToken},
+        // Same field name the login response uses for the refresh token.
+        data: {'refresh': refreshToken},
       );
       final parsed = AuthTokens.tryParse(res.data);
       if (parsed == null) return null;
