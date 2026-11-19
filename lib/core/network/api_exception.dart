@@ -20,6 +20,10 @@ class ApiException implements Exception {
   final int? statusCode;
 
   bool get isUnauthorized => statusCode == 401;
+
+  /// Login refused because the account's email isn't verified yet (the
+  /// server answers 403 to `/auth/login/` until the emailed code is verified).
+  bool get isAccountNotVerified => statusCode == 403;
   bool get isNetworkError => code == 'timeout' || code == 'no_connection';
 
   factory ApiException.fromDio(DioException e) {

@@ -4,28 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:soundify/app.dart';
 import 'package:soundify/core/network/dio_client.dart';
-import 'package:soundify/core/storage/secure_token_storage.dart';
-import 'package:soundify/data/models/auth_tokens.dart';
 import 'package:soundify/features/auth/login_screen.dart';
 
-/// In-memory token storage (no platform channel in widget tests).
-class _MemoryTokenStorage extends SecureTokenStorage {
-  AuthTokens? tokens;
-
-  @override
-  Future<AuthTokens?> read() async => tokens;
-  @override
-  Future<void> save(AuthTokens t) async => tokens = t;
-  @override
-  Future<void> clear() async => tokens = null;
-}
+import 'helpers/fakes.dart';
 
 void main() {
   testWidgets('signed out: shows login screen, Persian RTL', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          tokenStorageProvider.overrideWithValue(_MemoryTokenStorage()),
+          tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
         ],
         child: const SoundifyApp(),
       ),
@@ -43,7 +31,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          tokenStorageProvider.overrideWithValue(_MemoryTokenStorage()),
+          tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
         ],
         child: const SoundifyApp(),
       ),

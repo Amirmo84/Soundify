@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import 'auth_controller.dart';
+import 'otp_screen.dart';
 import 'register_screen.dart';
 import 'validators.dart';
 import 'widgets/auth_fields.dart';
@@ -41,10 +42,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           );
       // On success the auth state flips and the app shows the signed-in UI.
     } on ApiException catch (e) {
-      if (mounted) showErrorSnackBar(context, e.message);
+      if (!mounted) return;
+      if (e.isAccountNotVerified) {
+        _offerVerification();
+      } else {
+        showErrorSnackBar(context, e.message);
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Account exists but its email isn't verified: offer to send a code.
+  void _offerVerification() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          content: const Text('ایمیل این حساب هنوز تأیید نشده است.'),
+          action: SnackBarAction(
+            label: 'ارسال کد تأیید',
+            onPressed: _openOtp,
+          ),
+        ),
+      );
+  }
+
+  void _openOtp() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OtpScreen(initialEmail: _email.text.trim()),
+      ),
+    );
   }
 
   @override
@@ -86,6 +116,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       label: 'ورود',
                       loading: _loading,
                       onPressed: _submit,
+                    ),
+                    const SizedBox(height: Space.s12),
+                    OutlinedButton.icon(
+                      onPressed: _loading ? null : _openOtp,
+                      icon: const Icon(Icons.pin_outlined),
+                      label: const Text('ورود با کد یک‌بار مصرف'),
                     ),
                     const SizedBox(height: Space.s16),
                     Row(

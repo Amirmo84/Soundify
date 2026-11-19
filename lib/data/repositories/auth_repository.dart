@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/network/dio_client.dart';
 import '../models/auth_tokens.dart';
+import '../models/otp_request_result.dart';
+import '../models/register_result.dart';
 import '../models/user.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -17,9 +19,9 @@ class AuthRepository {
 
   final Dio _dio;
 
-  /// `POST /auth/register/`. Returns tokens if the server logs the user in
-  /// right away, otherwise null (the caller then calls [login]).
-  Future<AuthTokens?> register({
+  /// `POST /auth/register/`. The server usually answers with
+  /// `verification_required: true` and emails a code (no tokens yet).
+  Future<RegisterResult> register({
     required String email,
     required String username,
     required String password,
@@ -33,7 +35,7 @@ class AuthRepository {
         'display_name': displayName,
     });
     _debugShape('register', data);
-    return AuthTokens.tryParse(data);
+    return RegisterResult.fromJson(data);
   }
 
   /// `POST /auth/login/`.
@@ -46,14 +48,27 @@ class AuthRepository {
       'password': password,
     });
     _debugShape('login', data);
-    final tokens = AuthTokens.tryParse(data);
-    if (tokens == null) {
-      throw const ApiException(
-        code: 'bad_response',
-        message: 'پاسخ سرور قابل پردازش نبود.',
-      );
-    }
-    return tokens;
+    return _requireTokens(data);
+  }
+
+  /// `POST /auth/otp/request/` — emails a one-time login code.
+  Future<OtpRequestResult> requestOtp(String email) async {
+    final data = await _post('/auth/otp/request/', {'email': email});
+    _debugShape('otp/request', data);
+    return OtpRequestResult.fromJson(data);
+  }
+
+  /// `POST /auth/otp/verify/` — exchanges the emailed code for tokens.
+  Future<AuthTokens> verifyOtp({
+    required String email,
+    required String code,
+  }) async {
+    final data = await _post('/auth/otp/verify/', {
+      'email': email,
+      'code': code,
+    });
+    _debugShape('otp/verify', data);
+    return _requireTokens(data);
   }
 
   /// `GET /users/me/` (needs a token — added by the interceptor).
@@ -64,6 +79,17 @@ class AuthRepository {
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
+  }
+
+  AuthTokens _requireTokens(Object? data) {
+    final tokens = AuthTokens.tryParse(data);
+    if (tokens == null) {
+      throw const ApiException(
+        code: 'bad_response',
+        message: 'پاسخ سرور قابل پردازش نبود.',
+      );
+    }
+    return tokens;
   }
 
   Future<dynamic> _post(String path, Map<String, dynamic> body) async {

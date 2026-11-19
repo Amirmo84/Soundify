@@ -1,3 +1,5 @@
+import '../../core/utils/digits.dart';
+
 /// Form validators for the auth screens. Return a Persian error, or null if
 /// the value is valid (the `FormFieldValidator` contract).
 abstract final class Validators {
@@ -38,6 +40,15 @@ abstract final class Validators {
     if (!RegExp('[A-Za-z]').hasMatch(value) || !RegExp(r'\d').hasMatch(value)) {
       return 'رمز عبور باید شامل حرف انگلیسی و عدد باشد.';
     }
+    return null;
+  }
+
+  /// Emailed verification code: digits only (Persian digits accepted).
+  /// Length isn't documented, so allow 4–8 digits.
+  static String? otpCode(String? v) {
+    final value = normalizeDigits(v?.trim() ?? '');
+    if (value.isEmpty) return 'کد تأیید را وارد کنید.';
+    if (!RegExp(r'^\d{4,8}$').hasMatch(value)) return 'کد تأیید معتبر نیست.';
     return null;
   }
 

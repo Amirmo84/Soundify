@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import 'auth_controller.dart';
+import 'otp_screen.dart';
 import 'validators.dart';
 import 'widgets/auth_fields.dart';
 import 'widgets/auth_header.dart';
@@ -38,14 +39,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     setState(() => _loading = true);
     try {
-      await ref.read(authControllerProvider.notifier).register(
-            email: _email.text.trim(),
+      final email = _email.text.trim();
+      final outcome = await ref.read(authControllerProvider.notifier).register(
+            email: email,
             username: _username.text.trim(),
             password: _password.text,
             displayName: _displayName.text.trim(),
           );
-      // Signed in: drop the auth screens; the root shows the signed-in UI.
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      if (!mounted) return;
+      switch (outcome) {
+        case RegisterOutcome.signedIn:
+          // Drop the auth screens; the root shows the signed-in UI.
+          Navigator.of(context).popUntil((r) => r.isFirst);
+        case RegisterOutcome.verificationRequired:
+          // Server emailed a code: go straight to entering it.
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => OtpScreen(initialEmail: email, verifyEmail: true),
+            ),
+          );
+      }
     } on ApiException catch (e) {
       if (mounted) showErrorSnackBar(context, e.message);
     } finally {
