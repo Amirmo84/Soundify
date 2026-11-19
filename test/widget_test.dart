@@ -13,6 +13,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...await appTestOverrides(),
           tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
         ],
         child: const SoundifyApp(),
@@ -31,6 +32,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...await appTestOverrides(),
           tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
         ],
         child: const SoundifyApp(),

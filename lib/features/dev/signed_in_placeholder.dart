@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/theme_mode_provider.dart';
 import '../auth/auth_controller.dart';
+import '../auth/biometric_lock_screen.dart';
 
 /// TEMPORARY signed-in screen to test login/sign-up on a device.
 /// Replaced by the real home / profile screens in Steps 3 and 10.
@@ -65,6 +66,8 @@ class SignedInPlaceholder extends ConsumerWidget {
               'اطلاعات پروفایل دریافت نشد (ممکن است اتصال برقرار نباشد).',
               textAlign: TextAlign.center,
             ),
+          const SizedBox(height: Space.s24),
+          const Card(child: BiometricSwitchTile()),
           const SizedBox(height: Space.s24),
           OutlinedButton.icon(
             onPressed: () => ref.read(authControllerProvider.notifier).logout(),

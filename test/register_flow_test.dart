@@ -40,6 +40,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...await appTestOverrides(),
           authRepositoryProvider.overrideWithValue(repo),
           tokenStorageProvider.overrideWithValue(storage),
         ],
@@ -83,6 +84,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...await appTestOverrides(),
           authRepositoryProvider.overrideWithValue(repo),
           tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
         ],

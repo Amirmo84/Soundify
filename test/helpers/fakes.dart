@@ -1,6 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:soundify/core/network/api_exception.dart';
+import 'package:soundify/core/security/biometric_service.dart';
+import 'package:soundify/core/storage/prefs.dart';
 import 'package:soundify/core/storage/secure_token_storage.dart';
 import 'package:soundify/data/models/auth_tokens.dart';
 import 'package:soundify/data/models/login_result.dart';
@@ -147,4 +151,37 @@ class FakeAuthRepository extends AuthRepository {
     meCalls++;
     return user;
   }
+}
+
+/// Biometric sensor stand-in: returns [nextResult] for every prompt.
+class FakeBiometricService extends BiometricService {
+  FakeBiometricService({this.available = true});
+
+  bool available;
+  BiometricResult nextResult = BiometricResult.success;
+  int prompts = 0;
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<BiometricResult> authenticate(String reason) async {
+    prompts++;
+    return nextResult;
+  }
+}
+
+/// Overrides every test needs when the whole app is pumped: in-memory
+/// SharedPreferences (seeded with [prefs]) and a fake biometric sensor.
+Future<List<Override>> appTestOverrides({
+  FakeBiometricService? biometric,
+  Map<String, Object> prefs = const {},
+}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  return [
+    sharedPreferencesProvider
+        .overrideWithValue(await SharedPreferences.getInstance()),
+    biometricServiceProvider
+        .overrideWithValue(biometric ?? FakeBiometricService()),
+  ];
 }
