@@ -116,6 +116,30 @@ class FakeAuthRepository extends AuthRepository {
     );
   }
 
+  final resetRequests = <String>[];
+
+  @override
+  Future<OtpRequestResult> requestPasswordReset(String email) async {
+    resetRequests.add(email);
+    return OtpRequestResult(resendAfter: resendAfter);
+  }
+
+  @override
+  Future<void> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    if (code != validCode) {
+      throw const ApiException(
+        code: 'invalid_code',
+        message: 'کد نادرست است.',
+        statusCode: 400,
+      );
+    }
+    _passwords[email] = newPassword;
+  }
+
   static const user = User(id: '1', email: 'a@b.co', username: 'amir');
 
   @override

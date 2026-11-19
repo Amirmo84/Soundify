@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import 'auth_controller.dart';
+import 'forgot_password_screen.dart';
 import 'otp_screen.dart';
 import 'register_screen.dart';
 import 'validators.dart';
@@ -69,23 +70,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
   }
 
-  Future<void> _openOtp() async {
-    final verifiedEmail = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(
-        builder: (_) => OtpScreen(initialEmail: _email.text.trim()),
-      ),
+  Future<void> _openOtp() => _openSideFlow(
+        (email) => OtpScreen(initialEmail: email),
+        // The code only verified the email (no tokens).
+        doneMessage: 'ایمیل شما تأیید شد. اکنون با رمز عبور وارد شوید.',
+      );
+
+  Future<void> _openForgotPassword() => _openSideFlow(
+        (email) => ForgotPasswordScreen(initialEmail: email),
+        doneMessage: 'رمز عبور تغییر کرد. با رمز عبور جدید وارد شوید.',
+      );
+
+  /// Opens OTP / forgot-password with the typed email. If the flow pops back
+  /// with an email (done, but not signed in), prefill it and show
+  /// [doneMessage] so the user can log in with their password.
+  Future<void> _openSideFlow(
+    Widget Function(String email) screen, {
+    required String doneMessage,
+  }) async {
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => screen(_email.text.trim())),
     );
-    // The code only verified the email (no tokens): finish with the password.
-    if (verifiedEmail == null || !mounted) return;
-    _email.text = verifiedEmail;
+    if (email == null || !mounted) return;
+    _email.text = email;
     _password.clear();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('ایمیل شما تأیید شد. اکنون با رمز عبور وارد شوید.'),
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text(doneMessage)));
   }
 
   @override
@@ -122,7 +133,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onSubmitted: (_) => _submit(),
                       enabled: !_loading,
                     ),
-                    const SizedBox(height: Space.s24),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: _loading ? null : _openForgotPassword,
+                        child: const Text('فراموشی رمز عبور؟'),
+                      ),
+                    ),
+                    const SizedBox(height: Space.s12),
                     LoadingButton(
                       label: 'ورود',
                       loading: _loading,

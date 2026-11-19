@@ -98,6 +98,28 @@ class AuthController extends AsyncNotifier<AuthSession> {
     return OtpOutcome.verifiedNeedsPassword;
   }
 
+  /// Forgot password, step 2: sets the new password, then signs in with it.
+  /// Returns false if the password changed but signing in failed (e.g. the
+  /// email isn't verified) — the user then logs in themselves.
+  /// Throws [ApiException] if the reset itself fails (wrong/expired code).
+  Future<bool> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _repo.confirmPasswordReset(
+      email: email,
+      code: code,
+      newPassword: newPassword,
+    );
+    try {
+      await login(email: email, password: newPassword);
+      return true;
+    } on ApiException {
+      return false;
+    }
+  }
+
   /// Registers the account. Throws [ApiException].
   ///
   /// The server emails a verification code and refuses logins (403) until

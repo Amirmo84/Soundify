@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/network/api_exception.dart';
+
 /// Text field for Latin input (email, username) inside the RTL app:
 /// typed text runs left-to-right while the label and icon stay RTL.
 class LtrTextField extends StatelessWidget {
@@ -134,4 +136,20 @@ void showErrorSnackBar(BuildContext context, String message) {
         backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
+}
+
+/// Runs [action]; an [ApiException] is shown as an error SnackBar.
+/// Returns false if it failed.
+Future<bool> runWithErrorSnackBar(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  FocusScope.of(context).unfocus();
+  try {
+    await action();
+    return true;
+  } on ApiException catch (e) {
+    if (context.mounted) showErrorSnackBar(context, e.message);
+    return false;
+  }
 }

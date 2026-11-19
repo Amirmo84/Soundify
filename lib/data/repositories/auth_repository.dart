@@ -73,6 +73,30 @@ class AuthRepository {
     return OtpVerifyResult.fromJson(data);
   }
 
+  /// `POST /auth/password/reset/request/` — emails a password-reset code.
+  Future<OtpRequestResult> requestPasswordReset(String email) async {
+    final data = await _post('/auth/password/reset/request/', {'email': email});
+    return OtpRequestResult.fromJson(data);
+  }
+
+  /// `POST /auth/password/reset/confirm/` — sets [newPassword] if [code] is
+  /// valid.
+  Future<void> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _post('/auth/password/reset/confirm/', {
+      'email': email,
+      // The server's error names a "verification code" but the docs don't
+      // give the JSON key; otp/verify uses `code`. Both are sent until the
+      // real one is confirmed on the server.
+      'code': code,
+      'verification_code': code,
+      'new_password': newPassword,
+    });
+  }
+
   /// `GET /users/me/` (token added by the interceptor).
   Future<User> me() async {
     try {

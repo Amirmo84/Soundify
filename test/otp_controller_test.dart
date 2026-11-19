@@ -7,6 +7,7 @@ import 'package:soundify/core/network/dio_client.dart';
 import 'package:soundify/core/utils/digits.dart';
 import 'package:soundify/data/repositories/auth_repository.dart';
 import 'package:soundify/features/auth/auth_controller.dart';
+import 'package:soundify/features/auth/email_code_flow.dart';
 import 'package:soundify/features/auth/otp_controller.dart';
 import 'package:soundify/features/auth/validators.dart';
 
@@ -30,7 +31,7 @@ void main() {
   tearDown(() => container.dispose());
 
   OtpController otp() => container.read(otpControllerProvider.notifier);
-  OtpState state() => container.read(otpControllerProvider);
+  EmailCodeState state() => container.read(otpControllerProvider);
 
   test('sendCode stores normalized email and starts countdown', () {
     fakeAsync((async) {
@@ -79,7 +80,7 @@ void main() {
     expect(outcome, OtpOutcome.verifiedNeedsPassword);
     expect(storage.tokens, isNull);
     expect(container.read(authControllerProvider).value!.isSignedIn, isFalse);
-    expect(state().isVerifying, isFalse);
+    expect(state().isSubmitting, isFalse);
   });
 
   test('verify after sign-up uses the password to sign in', () async {
@@ -117,7 +118,7 @@ void main() {
     await expectLater(otp().verify('000000'), throwsA(isA<ApiException>()));
     expect(storage.tokens, isNull);
     expect(container.read(authControllerProvider).value!.isSignedIn, isFalse);
-    expect(state().isVerifying, isFalse);
+    expect(state().isSubmitting, isFalse);
   });
 
   test('changeEmail resets the flow', () async {
