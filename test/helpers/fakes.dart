@@ -176,8 +176,8 @@ class FakeBiometricService extends BiometricService {
 }
 
 /// Overrides every test needs when the whole app is pumped: in-memory
-/// SharedPreferences (seeded with [prefs]), a fake biometric sensor and a
-/// fixed device-security report.
+/// SharedPreferences (seeded with [prefs]), a fake biometric sensor, a
+/// fixed device-security report and an in-memory catalog ([tracks]).
 /// Device security stand-in returning a fixed [report].
 class FakeDeviceSecurityService extends DeviceSecurityService {
   FakeDeviceSecurityService([this.report = secure]);
@@ -198,6 +198,7 @@ class FakeDeviceSecurityService extends DeviceSecurityService {
 
 Future<List<Override>> appTestOverrides({
   FakeBiometricService? biometric,
+  FakeTracksRepository? tracks,
   DeviceSecurityReport deviceSecurity = FakeDeviceSecurityService.secure,
   Map<String, Object> prefs = const {},
 }) async {
@@ -213,6 +214,8 @@ Future<List<Override>> appTestOverrides({
         .overrideWithValue(biometric ?? FakeBiometricService()),
     deviceSecurityServiceProvider
         .overrideWithValue(FakeDeviceSecurityService(deviceSecurity)),
+    tracksRepositoryProvider
+        .overrideWithValue(tracks ?? FakeTracksRepository(const [])),
   ];
 }
 
@@ -241,6 +244,9 @@ class FakeTracksRepository extends TracksRepository {
   int pageSize = 3;
   Duration delay = Duration.zero;
   ApiException? failNext;
+
+  /// Like [failNext], but only for the next `list()` call.
+  ApiException? failNextList;
   final calls = <ListCall>[];
 
   static const serverError = ApiException(
@@ -267,6 +273,11 @@ class FakeTracksRepository extends TracksRepository {
     await Future<void>.delayed(delay);
     if (cancelToken?.isCancelled ?? false) {
       throw const ApiException(code: 'cancelled', message: 'درخواست لغو شد.');
+    }
+    final listError = failNextList;
+    if (listError != null) {
+      failNextList = null;
+      throw listError;
     }
     _maybeFail();
     final q = query?.toLowerCase();

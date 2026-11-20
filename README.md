@@ -7,9 +7,9 @@ It talks to the course API at `https://soundify.easyfound.ir/api/v1`
 The UI is **Persian, right-to-left**, with **light and dark** themes.
 
 > **Status:** authentication & security, navigation (splash, onboarding,
-> tabs) and the profile screen are complete. Catalog / search / playlists /
-> favorites (home, search, library tabs are placeholders for now) and the
-> audio player are next.
+> tabs), profile, and the **catalog (home, artist pages, live search)** are
+> complete. Playlists / favorites (library tab) and the audio player are
+> next; tapping a track says playback is coming.
 
 ---
 
@@ -199,7 +199,26 @@ Checks run once per launch (`safe_device`) and are shown to the user:
   theme mode, biometric switch, device security status, logout with a
   confirmation dialog.
 
-### 2.9 Developer aids (debug builds only)
+### 2.9 Catalog & search
+
+- **Home (خانه):** greeting · **منتخب‌ها** carousel (featured tracks, large
+  covers) · **خواننده‌ها** chips — the catalog has no genre field, so the
+  "categories" are the most frequent artists; a chip opens that artist's
+  page · **همه آهنگ‌ها** with the total count and **infinite scroll** (30 per
+  page, the next page is fetched before reaching the end).
+- **Search (جست‌وجو):** live search by **track title or artist**. Requests go
+  out **400 ms after typing stops** (debounce); fewer than 2 characters
+  doesn't search; changing the text **cancels** the previous request; the
+  keyboard's search key searches immediately. Shows the number of results.
+- **Each track row:** cover, title, artist · album, duration — numbers are
+  shown in **Persian digits** (۳:۵۸, ۴۰ آهنگ).
+- **Network states everywhere:** loading skeleton, empty view
+  ("نتیجه‌ای یافت نشد"), error view with **تلاش مجدد**, a retry footer if a
+  later page fails (loaded tracks stay), and **pull-to-refresh**.
+- **Covers** are cached on disk; if they can't load (Google's image servers
+  may be blocked), a gradient placeholder is shown instead.
+
+### 2.10 Developer aids (debug builds only)
 
 - One-line request log: `[dio] 200 POST /auth/login/ (312 ms)` —
   never logs headers or bodies (no tokens/passwords in logs).
@@ -226,6 +245,9 @@ core/storage, core/security             ← secure storage, prefs, biometrics, d
 | `dioProvider` | The single configured Dio client (base URL, timeouts, JSON, logging, `AuthInterceptor`). |
 | `ApiException` | The only error type the UI sees; turns server errors `{error:{code,message}}`, timeouts and connection errors into Persian messages. |
 | `AuthRepository` | register, login, OTP request/verify, password reset request/confirm, `/users/me/`. |
+| `TracksRepository` | `/tracks/featured/`, `/tracks/` (page, `q` search, `artist`), with request cancellation. |
+| `trackListProvider(TrackQuery)` | One paged list per query (all / search / artist): infinite scroll, refresh, load-more errors; auto-disposed, cancelling its request. |
+| `searchQueryProvider` | The debounced search text. |
 | `authControllerProvider` | App-wide session state (`signedIn(user)` / `signedOut`); login, OTP verify, reset, register, logout, session restore. |
 | `EmailCodeController` | Shared base for "email a code → countdown → submit" flows; `OtpController` and `PasswordResetController` extend it. |
 | `biometricEnabledProvider`, `appLockProvider` | Biometric setting and startup lock. |
@@ -270,7 +292,7 @@ endpoint, so it will sign in directly if the server is changed.
 
 ## 5. Tests
 
-`flutter test` — **68 tests**, no network or device needed (fake server,
+`flutter test` — **113 tests**, no network or device needed (fake server,
 in-memory storage, fake biometric sensor and fake security checker in
 `test/helpers/fakes.dart`).
 
@@ -285,6 +307,10 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `device_security_test.dart` | verdict rules, banner for root/emulator only, status card rows |
 | `widget_test.dart` | app starts in Persian RTL; login form validation |
 | `router_test.dart` | every redirect rule; onboarding only on first launch (finish / skip); tabs; logout → login; theme saved |
+| `tracks_repository_test.dart` | track parsing, query parameters, last page, errors, cancellation, Persian digits/durations |
+| `catalog_state_test.dart` | paging to the end, no duplicates, load-more error + retry, refresh, stale pages dropped, search debounce + cancellation, artist ranking |
+| `catalog_widgets_test.dart` | track row, cover placeholder, empty / error / loading views, load-more footer |
+| `catalog_screens_test.dart` | home sections, infinite scroll, error → retry, artist page, search (debounce, short input, no results, clear) |
 | `app_message_test.dart` | success / error / info message colours and icons, light & dark |
 
 ---
@@ -328,17 +354,21 @@ lib/
     theme/                      colours, light/dark themes, theme mode
     utils/                      countdown timer, Persian→ASCII digits
   data/
-    models/                     AuthTokens, User, LoginResult, Register/Otp results
-    repositories/               AuthRepository
+    models/                     Track, Paged, AuthTokens, User, auth results
+    repositories/               AuthRepository, TracksRepository
   features/
     auth/                       login, register, OTP, forgot password,
                                 biometric lock, controllers, validators, widgets
     onboarding/, splash/        first-launch slider, splash screen
     shell/                      bottom-tab frame
-    home/, search/, library/    tabs (placeholders until Steps 6–7)
+    home/                       home tab, featured / artist sections, artist page
+    search/                     search tab + debounced query
+    tracks/                     paged track list (state + widget), track tap
+    library/                    tab (placeholder until Step 7)
     profile/                    profile & settings
     dev/                        debug-only token-refresh check
-  shared/widgets/               logo, bottom messages, device security widgets
+  shared/widgets/               logo, cover image, track row, loading/empty/error
+                                views, bottom messages, device security widgets
 test/                           unit + widget tests, helpers/fakes.dart
 android/                        manifest (permissions, audio service), Gradle mirrors
 ```

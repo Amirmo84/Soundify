@@ -10,6 +10,7 @@ import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/otp_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/home/artist_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/library/library_screen.dart';
 import '../../features/onboarding/onboarding_controller.dart';
@@ -34,6 +35,10 @@ abstract final class Routes {
   static const search = '/search';
   static const library = '/library';
   static const profile = '/profile';
+
+  /// One artist's tracks, inside the Home tab (keeps the bottom bar).
+  static String artistPath(String artist) =>
+      '$home/artist/${Uri.encodeComponent(artist)}';
 }
 
 /// Arguments for [Routes.otp] (passed as `extra`).
@@ -149,8 +154,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, navigationShell) =>
             AppShell(navigationShell: navigationShell),
         branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.home,
+                builder: (_, _) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'artist/:name',
+                    builder: (_, state) =>
+                        ArtistScreen(artist: state.pathParameters['name']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
           for (final (path, screen) in const [
-            (Routes.home, HomeScreen()),
             (Routes.search, SearchScreen()),
             (Routes.library, LibraryScreen()),
             (Routes.profile, ProfileScreen()),
