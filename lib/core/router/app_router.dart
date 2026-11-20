@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +14,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/library/library_screen.dart';
 import '../../features/onboarding/onboarding_controller.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/player/player_screen.dart';
 import '../../features/playlists/playlist_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/search/search_screen.dart';
@@ -30,6 +30,9 @@ abstract final class Routes {
   static const otp = '/login/otp';
   static const forgotPassword = '/login/forgot-password';
   static const lock = '/lock';
+
+  /// Full-screen player (over the tabs, opened from the mini player).
+  static const player = '/player';
 
   // Bottom-tab destinations.
   static const home = '/home';
@@ -120,6 +123,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: Routes.player,
+        // Slides up from the bottom, like opening a sheet.
+        pageBuilder: (_, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          child: const PlayerScreen(),
+          transitionsBuilder: (_, animation, _, child) => SlideTransition(
+            position: Tween(begin: const Offset(0, 1), end: Offset.zero)
+                .chain(CurveTween(curve: Curves.easeOutCubic))
+                .animate(animation),
+            child: child,
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.lock,

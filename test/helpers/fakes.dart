@@ -517,7 +517,7 @@ class FakePlayerEngine implements PlayerEngine {
   int? index;
   bool playing = false;
   bool shuffle = false;
-  RepeatMode repeat = RepeatMode.off;
+  PlayerRepeat repeat = PlayerRepeat.off;
   @override
   Duration position = Duration.zero;
 
@@ -608,7 +608,7 @@ class FakePlayerEngine implements PlayerEngine {
   }
 
   @override
-  Future<void> setRepeat(RepeatMode mode) async {
+  Future<void> setRepeat(PlayerRepeat mode) async {
     calls.add('repeat:${mode.name}');
     repeat = mode;
     emit();

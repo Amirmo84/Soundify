@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/router/app_router.dart';
 import '../../shared/widgets/app_message.dart';
 import '../player/mini_player.dart';
 import '../player/player_controller.dart';
@@ -28,8 +29,7 @@ class AppShell extends ConsumerWidget {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // TODO(step 9, part 3): open the full-screen player.
-          const MiniPlayer(),
+          MiniPlayer(onOpen: () => context.push(Routes.player)),
           NavigationBar(
             selectedIndex: navigationShell.currentIndex,
             // Tapping the current tab again returns it to its first page.

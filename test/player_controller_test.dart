@@ -140,13 +140,13 @@ void main() {
     await settle();
     expect(now().shuffle, isTrue);
 
-    final seen = <RepeatMode>[];
+    final seen = <PlayerRepeat>[];
     for (var i = 0; i < 3; i++) {
       await player().cycleRepeat();
       await settle();
       seen.add(now().repeat);
     }
-    expect(seen, [RepeatMode.all, RepeatMode.one, RepeatMode.off]);
+    expect(seen, [PlayerRepeat.all, PlayerRepeat.one, PlayerRepeat.off]);
   });
 
   test('load failure → PlayerFailure, not stuck loading', () async {

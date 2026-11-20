@@ -8,7 +8,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import '../../data/models/track.dart';
 
 /// Repeat: off → whole queue → one track.
-enum RepeatMode { off, all, one }
+enum PlayerRepeat { off, all, one }
 
 /// Raw playback state from the engine.
 @immutable
@@ -19,7 +19,7 @@ class EngineState {
     this.loading = false,
     this.completed = false,
     this.shuffle = false,
-    this.repeat = RepeatMode.off,
+    this.repeat = PlayerRepeat.off,
     this.hasNext = false,
     this.hasPrevious = false,
   });
@@ -34,7 +34,7 @@ class EngineState {
   /// Reached the end of the queue.
   final bool completed;
   final bool shuffle;
-  final RepeatMode repeat;
+  final PlayerRepeat repeat;
   final bool hasNext;
   final bool hasPrevious;
 }
@@ -86,7 +86,7 @@ abstract class PlayerEngine {
   /// Goes to the previous track (the caller decides "restart" vs "previous").
   Future<void> previous();
   Future<void> setShuffle(bool enabled);
-  Future<void> setRepeat(RepeatMode mode);
+  Future<void> setRepeat(PlayerRepeat mode);
 
   /// Stops and unloads (logout).
   Future<void> stop();
@@ -177,9 +177,9 @@ class AudioPlayerEngine implements PlayerEngine {
         completed: processing == ProcessingState.completed,
         shuffle: _player.shuffleModeEnabled,
         repeat: switch (_player.loopMode) {
-          LoopMode.off => RepeatMode.off,
-          LoopMode.all => RepeatMode.all,
-          LoopMode.one => RepeatMode.one,
+          LoopMode.off => PlayerRepeat.off,
+          LoopMode.all => PlayerRepeat.all,
+          LoopMode.one => PlayerRepeat.one,
         },
         hasNext: _player.hasNext,
         hasPrevious: _player.hasPrevious,
@@ -226,11 +226,11 @@ class AudioPlayerEngine implements PlayerEngine {
   }
 
   @override
-  Future<void> setRepeat(RepeatMode mode) => _player.setLoopMode(
+  Future<void> setRepeat(PlayerRepeat mode) => _player.setLoopMode(
         switch (mode) {
-          RepeatMode.off => LoopMode.off,
-          RepeatMode.all => LoopMode.all,
-          RepeatMode.one => LoopMode.one,
+          PlayerRepeat.off => LoopMode.off,
+          PlayerRepeat.all => LoopMode.all,
+          PlayerRepeat.one => LoopMode.one,
         },
       );
 

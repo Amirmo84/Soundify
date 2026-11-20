@@ -37,7 +37,7 @@ class NowPlaying {
     this.playing = false,
     this.loading = false,
     this.shuffle = false,
-    this.repeat = RepeatMode.off,
+    this.repeat = PlayerRepeat.off,
     this.hasNext = false,
     this.hasPrevious = false,
   });
@@ -50,7 +50,7 @@ class NowPlaying {
   /// Loading / buffering.
   final bool loading;
   final bool shuffle;
-  final RepeatMode repeat;
+  final PlayerRepeat repeat;
   final bool hasNext;
   final bool hasPrevious;
 
@@ -68,7 +68,7 @@ class NowPlaying {
     bool? playing,
     bool? loading,
     bool? shuffle,
-    RepeatMode? repeat,
+    PlayerRepeat? repeat,
     bool? hasNext,
     bool? hasPrevious,
   }) =>
@@ -170,7 +170,7 @@ class PlayerController extends Notifier<NowPlaying> {
 
   /// off → all → one → off
   Future<void> cycleRepeat() => _engine.setRepeat(
-        RepeatMode.values[(state.repeat.index + 1) % RepeatMode.values.length],
+        PlayerRepeat.values[(state.repeat.index + 1) % PlayerRepeat.values.length],
       );
 
   Future<void> stop() async {
