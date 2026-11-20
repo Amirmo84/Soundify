@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
+import 'package:just_audio/just_audio.dart' show AndroidEqualizer;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,6 +23,8 @@ import 'package:soundify/data/repositories/auth_repository.dart';
 import 'package:soundify/data/repositories/favorites_repository.dart';
 import 'package:soundify/data/repositories/playlists_repository.dart';
 import 'package:soundify/data/repositories/tracks_repository.dart';
+import 'package:soundify/features/player/player_controller.dart';
+import 'package:soundify/features/player/player_engine.dart';
 
 /// In-memory token storage (no platform channel in tests).
 class MemoryTokenStorage extends SecureTokenStorage {
@@ -216,6 +221,7 @@ Future<List<Override>> appTestOverrides({
   FakeTracksRepository? tracks,
   FakeFavoritesRepository? favorites,
   FakePlaylistsRepository? playlists,
+  FakePlayerEngine? player,
   DeviceSecurityReport deviceSecurity = FakeDeviceSecurityService.secure,
   Map<String, Object> prefs = const {},
 }) async {
@@ -243,6 +249,7 @@ Future<List<Override>> appTestOverrides({
     playlistsRepositoryProvider.overrideWithValue(
       playlists ?? FakePlaylistsRepository(),
     ),
+    playerEngineProvider.overrideWithValue(player ?? FakePlayerEngine()),
   ];
 }
 
@@ -495,5 +502,131 @@ class FakePlaylistsRepository extends PlaylistsRepository {
       failNext = null;
       throw error;
     }
+  }
+}
+
+/// In-memory player: no audio. Records calls and emits states like the real
+/// engine (index, playing, hasNext/hasPrevious, shuffle, repeat).
+class FakePlayerEngine implements PlayerEngine {
+  final _states = StreamController<EngineState>.broadcast();
+  final _positions = StreamController<PositionData>.broadcast();
+  final _failures = StreamController<PlayerFailure>.broadcast();
+
+  final calls = <String>[];
+  List<Track> queue = const [];
+  int? index;
+  bool playing = false;
+  bool shuffle = false;
+  RepeatMode repeat = RepeatMode.off;
+  @override
+  Duration position = Duration.zero;
+
+  /// Makes the next [load] fail.
+  bool failNextLoad = false;
+
+  @override
+  Stream<EngineState> get states => _states.stream;
+  @override
+  Stream<PositionData> get positions => _positions.stream;
+  @override
+  Stream<PlayerFailure> get failures => _failures.stream;
+  @override
+  AndroidEqualizer? get equalizer => null;
+
+  void emit() => _states.add(
+        EngineState(
+          index: index,
+          playing: playing,
+          shuffle: shuffle,
+          repeat: repeat,
+          hasNext: index != null && index! < queue.length - 1,
+          hasPrevious: index != null && index! > 0,
+        ),
+      );
+
+  /// Simulates the current track ending and the next one starting.
+  void finishTrack() {
+    if (index != null && index! < queue.length - 1) index = index! + 1;
+    position = Duration.zero;
+    emit();
+  }
+
+  void emitPosition(PositionData p) => _positions.add(p);
+  void emitFailure() => _failures.add(PlayerFailure.loadFailed);
+
+  @override
+  Future<void> load(List<Track> queue, int index) async {
+    calls.add('load:${queue.length}@$index');
+    if (failNextLoad) {
+      failNextLoad = false;
+      throw PlayerFailure.loadFailed;
+    }
+    this.queue = queue;
+    this.index = index;
+    position = Duration.zero;
+    emit();
+  }
+
+  @override
+  Future<void> play() async {
+    calls.add('play');
+    playing = true;
+    emit();
+  }
+
+  @override
+  Future<void> pause() async {
+    calls.add('pause');
+    playing = false;
+    emit();
+  }
+
+  @override
+  Future<void> seek(Duration position) async {
+    calls.add('seek:${position.inSeconds}');
+    this.position = position;
+  }
+
+  @override
+  Future<void> next() async {
+    calls.add('next');
+    finishTrack();
+  }
+
+  @override
+  Future<void> previous() async {
+    calls.add('previous');
+    if (index != null && index! > 0) index = index! - 1;
+    emit();
+  }
+
+  @override
+  Future<void> setShuffle(bool enabled) async {
+    calls.add('shuffle:$enabled');
+    shuffle = enabled;
+    emit();
+  }
+
+  @override
+  Future<void> setRepeat(RepeatMode mode) async {
+    calls.add('repeat:${mode.name}');
+    repeat = mode;
+    emit();
+  }
+
+  @override
+  Future<void> stop() async {
+    calls.add('stop');
+    playing = false;
+    queue = const [];
+    index = null;
+    emit();
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _states.close();
+    await _positions.close();
+    await _failures.close();
   }
 }

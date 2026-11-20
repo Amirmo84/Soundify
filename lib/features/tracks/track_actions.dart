@@ -3,17 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/track.dart';
 import '../../shared/widgets/app_message.dart';
+import '../player/player_controller.dart';
+import '../player/player_engine.dart';
 
 /// What happens when a track is tapped anywhere in the app: play
 /// `queue[index]`, with the rest of [queue] as up next.
-///
-/// The single entry point the player (Step 8) plugs into; until then it
-/// only says playback is coming.
-void playTrack(
+Future<void> playTrack(
   BuildContext context,
   WidgetRef ref, {
   required List<Track> queue,
   required int index,
-}) {
-  showAppMessage(context, 'پخش «${queue[index].title}» به‌زودی فعال می‌شود.');
+}) async {
+  try {
+    await ref.read(playerControllerProvider.notifier).playQueue(queue, index);
+  } on PlayerFailure catch (e) {
+    if (context.mounted) {
+      showAppMessage(context, e.message, type: MessageType.error);
+    }
+  }
 }

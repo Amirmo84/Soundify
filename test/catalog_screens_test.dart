@@ -13,8 +13,10 @@ import 'helpers/fakes.dart';
 
 void main() {
   late FakeTracksRepository tracks;
+  late FakePlayerEngine player;
 
   setUp(() {
+    player = FakePlayerEngine();
     // 40 tracks: even → Ebi, odd → Googoosh; pages of 10.
     tracks = FakeTracksRepository(
       [
@@ -37,7 +39,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          ...await appTestOverrides(tracks: tracks),
+          ...await appTestOverrides(tracks: tracks, player: player),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           tokenStorageProvider.overrideWithValue(
             MemoryTokenStorage()..tokens = FakeAuthRepository.tokens,
@@ -110,11 +112,13 @@ void main() {
       expect(find.text('جست‌وجو'), findsOneWidget);
     });
 
-    testWidgets('tapping a track says playback is coming', (tester) async {
+    testWidgets('tapping a track plays it, with the list as the queue',
+        (tester) async {
       await pumpHome(tester);
-      await tester.tap(find.widgetWithText(TrackTile, 'Song 1'));
-      await tester.pump();
-      expect(find.textContaining('به‌زودی فعال می‌شود'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TrackTile, 'Song 2'));
+      await tester.pumpAndSettle();
+      expect(player.calls.take(2), ['load:${player.queue.length}@1', 'play']);
+      expect(player.queue.first.id, '1');
     });
   });
 
