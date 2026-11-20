@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
@@ -153,9 +155,17 @@ class AuthController extends AsyncNotifier<AuthSession> {
     }
   }
 
+  /// Signs out on the phone at once, then tells the server in the
+  /// background to blacklist the refresh token (`POST /auth/logout/`).
+  /// Logging out never waits on, or fails because of, the network.
   Future<void> logout() async {
-    await ref.read(tokenStorageProvider).clear();
+    final storage = ref.read(tokenStorageProvider);
+    final tokens = await storage.read();
+    await storage.clear();
     state = const AsyncData(AuthSession.signedOut());
+    if (tokens != null) {
+      unawaited(_repo.logout(tokens).catchError((Object _) {}));
+    }
   }
 
   /// Called by the auth interceptor when the refresh token is rejected

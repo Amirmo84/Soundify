@@ -41,7 +41,7 @@ abstract final class AppPalette {
 
 /// Spacing scale (logical pixels).
 abstract final class Space {
-  static const s8 = 8.0, s12 = 12.0, s16 = 16.0, s20 = 20.0;
+  static const s4 = 4.0, s8 = 8.0, s12 = 12.0, s16 = 16.0, s20 = 20.0;
   static const s24 = 24.0, s32 = 32.0;
 }
 

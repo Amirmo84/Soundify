@@ -15,6 +15,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/library/library_screen.dart';
 import '../../features/onboarding/onboarding_controller.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/playlists/playlist_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/shell/app_shell.dart';
@@ -35,6 +36,9 @@ abstract final class Routes {
   static const search = '/search';
   static const library = '/library';
   static const profile = '/profile';
+
+  /// One playlist, inside the Library tab.
+  static String playlistPath(String id) => '$library/playlist/$id';
 
   /// One artist's tracks, inside the Home tab (keeps the bottom bar).
   static String artistPath(String artist) =>
@@ -112,10 +116,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       locked: ref.read(appLockProvider),
     ),
     routes: [
-      GoRoute(
-        path: Routes.splash,
-        builder: (_, _) => const SplashScreen(),
-      ),
+      GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingScreen(),
@@ -128,10 +129,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.login,
         builder: (_, _) => const LoginScreen(),
         routes: [
-          GoRoute(
-            path: 'register',
-            builder: (_, _) => const RegisterScreen(),
-          ),
+          GoRoute(path: 'register', builder: (_, _) => const RegisterScreen()),
           GoRoute(
             path: 'otp',
             builder: (_, state) {
@@ -169,9 +167,30 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.search,
+                builder: (_, _) => const SearchScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.library,
+                builder: (_, _) => const LibraryScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'playlist/:id',
+                    builder: (_, state) =>
+                        PlaylistScreen(playlistId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
           for (final (path, screen) in const [
-            (Routes.search, SearchScreen()),
-            (Routes.library, LibraryScreen()),
             (Routes.profile, ProfileScreen()),
           ])
             StatefulShellBranch(

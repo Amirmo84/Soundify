@@ -12,11 +12,13 @@ import 'package:soundify/data/models/login_result.dart';
 import 'package:soundify/data/models/otp_request_result.dart';
 import 'package:soundify/data/models/otp_verify_result.dart';
 import 'package:soundify/data/models/paged.dart';
+import 'package:soundify/data/models/playlist.dart';
 import 'package:soundify/data/models/register_result.dart';
 import 'package:soundify/data/models/track.dart';
 import 'package:soundify/data/models/user.dart';
 import 'package:soundify/data/repositories/auth_repository.dart';
 import 'package:soundify/data/repositories/favorites_repository.dart';
+import 'package:soundify/data/repositories/playlists_repository.dart';
 import 'package:soundify/data/repositories/tracks_repository.dart';
 
 /// In-memory token storage (no platform channel in tests).
@@ -149,6 +151,18 @@ class FakeAuthRepository extends AuthRepository {
     _passwords[email] = newPassword;
   }
 
+  /// Tokens passed to [logout].
+  final loggedOut = <AuthTokens>[];
+  bool failLogout = false;
+
+  @override
+  Future<void> logout(AuthTokens tokens) async {
+    loggedOut.add(tokens);
+    if (failLogout) {
+      throw const ApiException(code: 'no_connection', message: 'offline');
+    }
+  }
+
   static const user = User(id: '1', email: 'a@b.co', username: 'amir');
 
   @override
@@ -201,6 +215,7 @@ Future<List<Override>> appTestOverrides({
   FakeBiometricService? biometric,
   FakeTracksRepository? tracks,
   FakeFavoritesRepository? favorites,
+  FakePlaylistsRepository? playlists,
   DeviceSecurityReport deviceSecurity = FakeDeviceSecurityService.secure,
   Map<String, Object> prefs = const {},
 }) async {
@@ -210,38 +225,51 @@ Future<List<Override>> appTestOverrides({
     ...prefs,
   });
   return [
-    sharedPreferencesProvider
-        .overrideWithValue(await SharedPreferences.getInstance()),
-    biometricServiceProvider
-        .overrideWithValue(biometric ?? FakeBiometricService()),
-    deviceSecurityServiceProvider
-        .overrideWithValue(FakeDeviceSecurityService(deviceSecurity)),
-    tracksRepositoryProvider
-        .overrideWithValue(tracks ?? FakeTracksRepository(const [])),
-    favoritesRepositoryProvider
-        .overrideWithValue(favorites ?? FakeFavoritesRepository()),
+    sharedPreferencesProvider.overrideWithValue(
+      await SharedPreferences.getInstance(),
+    ),
+    biometricServiceProvider.overrideWithValue(
+      biometric ?? FakeBiometricService(),
+    ),
+    deviceSecurityServiceProvider.overrideWithValue(
+      FakeDeviceSecurityService(deviceSecurity),
+    ),
+    tracksRepositoryProvider.overrideWithValue(
+      tracks ?? FakeTracksRepository(const []),
+    ),
+    favoritesRepositoryProvider.overrideWithValue(
+      favorites ?? FakeFavoritesRepository(),
+    ),
+    playlistsRepositoryProvider.overrideWithValue(
+      playlists ?? FakePlaylistsRepository(),
+    ),
   ];
 }
 
 Track fakeTrack(String id, {String artist = 'Ebi'}) => Track(
-      id: id,
-      title: 'Song $id',
-      artist: artist,
-      album: 'Album',
-      coverUrl: '',
-      duration: const Duration(seconds: 200),
-      streamUrl: 'https://example.test/$id',
-    );
+  id: id,
+  title: 'Song $id',
+  artist: artist,
+  album: 'Album',
+  coverUrl: '',
+  duration: const Duration(seconds: 200),
+  streamUrl: 'https://example.test/$id',
+);
 
 /// One recorded `list()` call.
-typedef ListCall = ({int page, String? query, String? artist, CancelToken? token});
+typedef ListCall = ({
+  int page,
+  String? query,
+  String? artist,
+  CancelToken? token,
+});
 
 /// In-memory catalog: [catalog] split into pages of [pageSize]. A search
 /// matches title or artist (case-insensitive). Set [failNext] to make the
 /// next call throw, [delay] to slow calls down.
 class FakeTracksRepository extends TracksRepository {
   FakeTracksRepository(this.catalog, {this.featuredTracks = const []})
-      : super(Dio());
+    : super(Dio());
 
   List<Track> catalog;
   List<Track> featuredTracks;
@@ -313,8 +341,8 @@ class FakeTracksRepository extends TracksRepository {
 /// [delay] slows add/remove down.
 class FakeFavoritesRepository extends FavoritesRepository {
   FakeFavoritesRepository([List<Track> initial = const []])
-      : liked = [...initial],
-        super(Dio());
+    : liked = [...initial],
+      super(Dio());
 
   final List<Track> liked;
   final requests = <String>[]; // 'add:id' / 'remove:id'
@@ -346,6 +374,119 @@ class FakeFavoritesRepository extends FavoritesRepository {
     await Future<void>.delayed(delay);
     _maybeFail();
     liked.removeWhere((t) => t.id == trackId);
+  }
+
+  void _maybeFail() {
+    final error = failNext;
+    if (error != null) {
+      failNext = null;
+      throw error;
+    }
+  }
+}
+
+/// In-memory playlists "server" (newest first). [failNext] makes the next
+/// call throw.
+class FakePlaylistsRepository extends PlaylistsRepository {
+  FakePlaylistsRepository() : super(Dio());
+
+  /// id → (name, description, tracks)
+  final data =
+      <String, ({String name, String description, List<Track> tracks})>{};
+  final order = <String>[];
+  final requests = <String>[];
+  ApiException? failNext;
+  int _nextId = 1;
+
+  Playlist _toPlaylist(String id, {bool withTracks = false}) {
+    final p = data[id]!;
+    return Playlist(
+      id: id,
+      name: p.name,
+      description: p.description,
+      trackCount: p.tracks.length,
+      coverUrl: p.tracks.isEmpty ? '' : p.tracks.first.coverUrl,
+      tracks: withTracks ? [...p.tracks] : null,
+    );
+  }
+
+  String seed(String name, {List<Track> tracks = const []}) {
+    final id = 'pl${_nextId++}';
+    data[id] = (name: name, description: '', tracks: [...tracks]);
+    order.insert(0, id);
+    return id;
+  }
+
+  @override
+  Future<List<Playlist>> list() async {
+    _maybeFail();
+    return [for (final id in order) _toPlaylist(id)];
+  }
+
+  @override
+  Future<Playlist> get(String id) async {
+    requests.add('get:$id');
+    _maybeFail();
+    if (!data.containsKey(id)) {
+      throw const ApiException(
+        code: 'not_found',
+        message: 'پیدا نشد.',
+        statusCode: 404,
+      );
+    }
+    return _toPlaylist(id, withTracks: true);
+  }
+
+  @override
+  Future<Playlist> create({
+    required String name,
+    String description = '',
+  }) async {
+    requests.add('create:$name');
+    _maybeFail();
+    final id = seed(name);
+    data[id] = (name: name, description: description, tracks: <Track>[]);
+    return _toPlaylist(id);
+  }
+
+  @override
+  Future<Playlist> update(
+    String id, {
+    required String name,
+    required String description,
+  }) async {
+    requests.add('update:$id:$name');
+    _maybeFail();
+    data[id] = (name: name, description: description, tracks: data[id]!.tracks);
+    return _toPlaylist(id);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    requests.add('delete:$id');
+    _maybeFail();
+    data.remove(id);
+    order.remove(id);
+  }
+
+  /// Tracks the catalog knows, so `addTrack(id)` can store the full track.
+  final known = <String, Track>{};
+
+  @override
+  Future<bool> addTrack(String playlistId, String trackId) async {
+    requests.add('add:$playlistId:$trackId');
+    _maybeFail();
+    final tracks = data[playlistId]!.tracks;
+    if (tracks.any((t) => t.id == trackId)) return false;
+    tracks.add(known[trackId] ?? fakeTrack(trackId));
+    return true;
+  }
+
+  @override
+  Future<void> removeTrack(String playlistId, String trackId) async {
+    requests.add('remove:$playlistId:$trackId');
+    _maybeFail();
+    data[playlistId]!.tracks.removeWhere((t) => t.id == trackId);
   }
 
   void _maybeFail() {

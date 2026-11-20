@@ -7,9 +7,9 @@ It talks to the course API at `https://soundify.easyfound.ir/api/v1`
 The UI is **Persian, right-to-left**, with **light and dark** themes.
 
 > **Status:** authentication & security, navigation (splash, onboarding,
-> tabs), profile, the catalog (home, artist pages, live search) and
-> **favorites** are complete. Playlists (library tab) and the audio player are
-> next; tapping a track says playback is coming.
+> tabs), profile, the catalog (home, artist pages, live search), favorites
+> and **playlists (full CRUD)** are complete. The audio player is next;
+> tapping a track says playback is coming.
 
 ---
 
@@ -126,6 +126,9 @@ share one implementation, see `email_code_flow.dart`).
   - if several requests fail at once, **only one refresh** is made; the others
     wait and reuse the new token;
   - the user is logged out **only** if the refresh token itself is rejected.
+- **Logout** signs out on the phone immediately and, in the background,
+  calls `POST /auth/logout/` so the server blacklists the refresh token
+  (logging out never waits on the network).
   - Verified on the real server:
     `401 GET /users/me/ → 200 POST /auth/token/refresh/ → 200 GET /users/me/`.
 - **Session restore:** on start the app reads the saved tokens and loads the
@@ -231,7 +234,23 @@ Checks run once per launch (`safe_device`) and are shown to the user:
   offers **بازگرداندن** (undo).
 - Favorites load when the user signs in and are cleared on sign-out.
 
-### 2.11 Developer aids (debug builds only)
+### 2.11 Playlists (CRUD)
+
+- **Library → پلی‌لیست‌ها:** the user's playlists (cover = first track's
+  cover, name, track count · description), **پلی‌لیست جدید** (name required,
+  description optional), and per playlist **ویرایش** (name/description,
+  `PATCH`) and **حذف** (with confirmation). Empty / error / loading views
+  and pull-to-refresh.
+- **Playlist page:** header with cover, name, description, count and
+  **پخش همه**; its tracks — remove one by **swiping** or from its ⋮ menu;
+  edit / delete from the app bar.
+- **Add a track from anywhere:** the ⋮ next to every track's ♡ →
+  **افزودن به پلی‌لیست** → pick a playlist (or create one right there).
+  Adding a track that's already there says so instead of failing.
+- Edits, deletes and track removals show instantly and are rolled back with
+  an error message if the server refuses.
+
+### 2.12 Developer aids (debug builds only)
 
 - One-line request log: `[dio] 200 POST /auth/login/ (312 ms)` —
   never logs headers or bodies (no tokens/passwords in logs).
@@ -262,6 +281,7 @@ core/storage, core/security             ← secure storage, prefs, biometrics, d
 | `trackListProvider(TrackQuery)` | One paged list per query (all / search / artist): infinite scroll, refresh, load-more errors; auto-disposed, cancelling its request. |
 | `searchQueryProvider` | The debounced search text. |
 | `favoritesProvider`, `isFavoriteProvider(track)` | The user's liked tracks (reloaded on sign-in/out) and per-track liked state; optimistic `toggle` with rollback. |
+| `playlistsProvider`, `playlistDetailProvider(id)` | The user's playlists (create / edit / delete / add track) and one playlist with its tracks (remove track); instant changes with rollback, kept in sync with each other. |
 | `authControllerProvider` | App-wide session state (`signedIn(user)` / `signedOut`); login, OTP verify, reset, register, logout, session restore. |
 | `EmailCodeController` | Shared base for "email a code → countdown → submit" flows; `OtpController` and `PasswordResetController` extend it. |
 | `biometricEnabledProvider`, `appLockProvider` | Biometric setting and startup lock. |
@@ -276,8 +296,9 @@ lives in controllers so it can be unit-tested without widgets.
 
 ## 4. Server API notes (observed behaviour)
 
-The exam's API table doesn't give request/response bodies; these were
-confirmed against the live server:
+The server's full OpenAPI description (v1.1.0) is at
+`https://soundify.easyfound.ir/docs` (raw: `/schema`). The app follows it;
+the formats below were also checked on a real device.
 
 | Endpoint | Request | Response |
 |---|---|---|
@@ -286,30 +307,37 @@ confirmed against the live server:
 | `POST /auth/otp/request/` | `email` | `{message, expires_in, resend_after}` |
 | `POST /auth/otp/verify/` | `email, code` | `{message, verified}` — **no tokens** (see below) |
 | `POST /auth/password/reset/request/` | `email` | code emailed |
-| `POST /auth/password/reset/confirm/` | `email`, the code, `new_password` | 200 on success (the code is sent as both `code` and `verification_code`; which key the server reads isn't confirmed yet) |
-| `POST /auth/token/refresh/` | `refresh` | `{access, refresh?}` |
+| `POST /auth/password/reset/confirm/` | `email, code, new_password` | `{message, success}` |
+| `POST /auth/token/refresh/` | `refresh` | `{access, refresh}` — the refresh token is rotated |
+| `POST /auth/logout/` | Bearer token + `refresh` | blacklists the refresh token |
 | `GET /users/me/` | Bearer token | user object |
 | `GET /favorites/` | Bearer token | `{count, next, previous, results: [track…]}` (tracks without `is_favorite`) |
 | `POST /favorites/` | `track_id` | 201 (409 if already liked) |
 | `DELETE /favorites/:trackId/` | Bearer token | 204 |
+| `GET /playlists/` | Bearer token | `{count, next, previous, results: [Playlist]}`; Playlist = `{id, name, description, is_public, track_count, created_at, updated_at}` |
+| `GET /playlists/:id/` | Bearer token | Playlist + `tracks: [track + position]` |
+| `POST /playlists/` · `PATCH /playlists/:id/` · `DELETE /playlists/:id/` | `name, description, is_public` | Playlist / Playlist / — |
+| `POST /playlists/:id/tracks/` · `DELETE /playlists/:id/tracks/:trackId/` | `track_id` | `{message, playlist_id, track_id, position}` (409 if already there) / — |
 
 - All paths end with a trailing `/`.
 - Lists use `{count, next, previous, results}`; errors use
   `{error: {code, message, details}}`.
 
-**Deviation from the exam's API table:** `/auth/otp/verify/` is described as
-"تأیید کد و دریافت توکن" (verify code and receive token), but the server only
-marks the email as verified and returns `{message, verified}` without tokens —
-for both new and already-verified accounts. Pure code-only login is therefore
-not possible against this server; the app verifies the code and then asks for
-the password (email pre-filled). The app already accepts tokens from this
-endpoint, so it will sign in directly if the server is changed.
+**Note on OTP:** the exam's API table describes `/auth/otp/verify/` as
+"تأیید کد و دریافت توکن" (verify code and receive token), but the server's own
+documentation defines it as **account verification** ("Account verified
+successfully") returning `{message, verified}` without tokens. So a code
+alone can't sign a user in: after sign-up the app verifies the code and signs
+in with the password just entered; from the login screen it verifies the
+code and then asks for the password (email pre-filled). If the endpoint ever
+returns `access`/`refresh`, the app signs in directly — no code change
+needed.
 
 ---
 
 ## 5. Tests
 
-`flutter test` — **129 tests**, no network or device needed (fake server,
+`flutter test` — **150 tests**, no network or device needed (fake server,
 in-memory storage, fake biometric sensor and fake security checker in
 `test/helpers/fakes.dart`).
 
@@ -317,6 +345,7 @@ in-memory storage, fake biometric sensor and fake security checker in
 |---|---|
 | `auth_interceptor_test.dart` | token attached; 401 → refresh → retry; one refresh for simultaneous 401s; failed refresh logs out; retried 401 doesn't hang |
 | `auth_unit_test.dart` | parsing of the real server responses; login uses the user from the response; validators |
+| `auth_requests_test.dart` | documented request bodies (reset confirm, logout + token); logout signs out locally even offline |
 | `register_flow_test.dart` | sign-up → verification screen → signed in; unverified login offers a code |
 | `otp_controller_test.dart`, `otp_screen_test.dart` | countdown, resend rules, Persian digits, wrong code, full OTP screen flow |
 | `password_reset_test.dart` | reset endpoint, new password works / old doesn't, wrong code, full screen flow |
@@ -329,6 +358,7 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `catalog_widgets_test.dart` | track row, cover placeholder, empty / error / loading views, load-more footer |
 | `catalog_screens_test.dart` | home sections, infinite scroll, error → retry, artist page, search (debounce, short input, no results, clear) |
 | `favorites_test.dart` | real list response parsing, 409 & 404 as success, optimistic like/unlike, rollback on error, double tap, ♡ on home → favorites tab, undo |
+| `playlists_test.dart` | playlist parsing, every CRUD request (method, path, body; 409 on add), instant edit/delete/remove with rollback, create via dialog, add from Home's ⋮, swipe-remove, rename, delete |
 | `app_message_test.dart` | success / error / info message colours and icons, light & dark |
 
 ---
@@ -372,8 +402,8 @@ lib/
     theme/                      colours, light/dark themes, theme mode
     utils/                      countdown timer, Persian→ASCII digits
   data/
-    models/                     Track, Paged, AuthTokens, User, auth results
-    repositories/               Auth, Tracks, Favorites repositories
+    models/                     Track, Playlist, Paged, AuthTokens, User, auth results
+    repositories/               Auth, Tracks, Favorites, Playlists repositories
   features/
     auth/                       login, register, OTP, forgot password,
                                 biometric lock, controllers, validators, widgets
@@ -383,7 +413,9 @@ lib/
     search/                     search tab + debounced query
     tracks/                     paged track list (state + widget), track tap
     favorites/                  favorites state, ♡ button, favorites tab
-    library/                    library tab (playlists: next)
+    playlists/                  playlists state, tab, playlist page, dialogs,
+                                add-to-playlist sheet, track ⋮ menu
+    library/                    library tab (playlists + favorites)
     profile/                    profile & settings
     dev/                        debug-only token-refresh check
   shared/widgets/               logo, cover image, track row, loading/empty/error

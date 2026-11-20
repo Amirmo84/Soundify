@@ -7,7 +7,7 @@ import '../../core/utils/digits.dart';
 import '../../shared/widgets/status_views.dart';
 import '../../shared/widgets/track_tile.dart';
 import '../tracks/track_actions.dart';
-import 'favorite_button.dart';
+import '../tracks/track_row_actions.dart';
 import 'favorites_controller.dart';
 
 /// Library → "علاقه‌مندی‌ها": the liked tracks, newest first.
@@ -56,7 +56,8 @@ class FavoritesTab extends ConsumerWidget {
                   track: track,
                   onTap: () =>
                       playTrack(context, ref, queue: tracks, index: i - 1),
-                  trailing: FavoriteButton(track: track, offerUndo: true),
+                  trailing:
+                      TrackRowActions(track: track, offerUndoOnUnlike: true),
                 );
               },
             );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/network/dio_client.dart';
+import '../models/auth_tokens.dart';
 import '../models/login_result.dart';
 import '../models/otp_request_result.dart';
 import '../models/otp_verify_result.dart';
@@ -88,23 +89,34 @@ class AuthRepository {
   }) async {
     await _post('/auth/password/reset/confirm/', {
       'email': email,
-      // The server's error names a "verification code" but the docs don't
-      // give the JSON key; otp/verify uses `code`. Both are sent until the
-      // real one is confirmed on the server.
       'code': code,
-      'verification_code': code,
       'new_password': newPassword,
     });
+  }
+
+  /// `POST /auth/logout/` — blacklists [tokens]' refresh token on the
+  /// server so it can't be reused. `/auth/*` requests don't get the token
+  /// from the interceptor, so it's attached here.
+  Future<void> logout(AuthTokens tokens) async {
+    try {
+      await _dio.post<dynamic>(
+        '/auth/logout/',
+        data: {if (tokens.refreshToken != null) 'refresh': tokens.refreshToken},
+        options: Options(
+          headers: {'Authorization': 'Bearer ${tokens.accessToken}'},
+        ),
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
   }
 
   /// `GET /users/me/` (token added by the interceptor).
   Future<User> me() async {
     try {
       final res = await _dio.get<Map<String, dynamic>>('/users/me/');
-      final data = res.data ?? const <String, dynamic>{};
-      // Accept the user object itself or wrapped as {"user": {...}}.
-      final user = data['user'];
-      return User.fromJson(user is Map<String, dynamic> ? user : data);
+      // `UserProfile`: {id, username, email, display_name, avatar_url, …}
+      return User.fromJson(res.data ?? const <String, dynamic>{});
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
