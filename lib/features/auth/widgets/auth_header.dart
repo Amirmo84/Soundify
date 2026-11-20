@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_logo.dart';
 
 /// Logo + title + subtitle shown on top of every auth screen.
 class AuthHeader extends StatelessWidget {
@@ -15,26 +16,7 @@ class AuthHeader extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Column(
       children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [AppPalette.brand, AppPalette.accent],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppPalette.brand.withValues(alpha: 0.35),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: const Icon(Icons.graphic_eq, color: Colors.white, size: 36),
-        ),
+        const AppLogo(size: 80),
         const SizedBox(height: Space.s20),
         Text(
           title,

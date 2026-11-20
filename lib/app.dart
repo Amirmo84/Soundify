@@ -3,17 +3,17 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/config.dart';
+import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
-import 'features/auth/auth_gate.dart';
 
-/// Root widget: themes, Persian locale (→ RTL) and, from Step 3, the router.
+/// Root widget: themes, Persian locale (→ RTL) and the router.
 class SoundifyApp extends ConsumerWidget {
   const SoundifyApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
@@ -27,8 +27,7 @@ class SoundifyApp extends ConsumerWidget {
       supportedLocales: const [Locale('fa', 'IR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
 
-      // Temporary — replaced by MaterialApp.router (go_router) in Step 3.
-      home: const AuthGate(),
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }

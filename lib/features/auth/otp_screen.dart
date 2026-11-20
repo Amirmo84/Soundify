@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'auth_controller.dart';
@@ -92,16 +93,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       () async => outcome = await _otp.verify(_code.text),
     );
     if (!ok || !mounted) return;
-    switch (outcome) {
-      case OtpOutcome.signedIn:
-        // Drop the auth screens; the root shows the signed-in UI.
-        Navigator.of(context).popUntil((r) => r.isFirst);
-      case OtpOutcome.verifiedNeedsPassword:
-        // Back to login with the email filled in.
-        Navigator.of(context).pop(email);
-      case null:
-        break;
-    }
+    // Signed in → the router redirects to home on its own.
+    // Verified but no tokens → back to login with the email filled in.
+    if (outcome == OtpOutcome.verifiedNeedsPassword) context.pop(email);
   }
 
   void _changeEmail() {

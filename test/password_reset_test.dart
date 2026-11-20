@@ -10,7 +10,7 @@ import 'package:soundify/data/repositories/auth_repository.dart';
 import 'package:soundify/features/auth/auth_controller.dart';
 import 'package:soundify/features/auth/forgot_password_screen.dart';
 import 'package:soundify/features/auth/password_reset_controller.dart';
-import 'package:soundify/features/dev/signed_in_placeholder.dart';
+import 'package:soundify/features/shell/app_shell.dart';
 
 import 'helpers/fakes.dart';
 
@@ -120,6 +120,6 @@ void main() {
     await tester.enterText(fields.at(2), 'newPass1');
     await tester.tap(find.text('تغییر رمز عبور'));
     await tester.pumpAndSettle();
-    expect(find.byType(SignedInPlaceholder), findsOneWidget);
+    expect(find.byType(AppShell), findsOneWidget);
   });
 }

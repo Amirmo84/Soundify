@@ -1,0 +1,167 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/auth_controller.dart';
+import '../../features/auth/biometric_controller.dart';
+import '../../features/auth/biometric_lock_screen.dart';
+import '../../features/auth/forgot_password_screen.dart';
+import '../../features/auth/login_screen.dart';
+import '../../features/auth/otp_screen.dart';
+import '../../features/auth/register_screen.dart';
+import '../../features/home/home_screen.dart';
+import '../../features/library/library_screen.dart';
+import '../../features/onboarding/onboarding_controller.dart';
+import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/profile/profile_screen.dart';
+import '../../features/search/search_screen.dart';
+import '../../features/shell/app_shell.dart';
+import '../../features/splash/splash_screen.dart';
+
+/// All route paths in one place.
+abstract final class Routes {
+  static const splash = '/splash';
+  static const onboarding = '/onboarding';
+  static const login = '/login';
+  static const register = '/login/register';
+  static const otp = '/login/otp';
+  static const forgotPassword = '/login/forgot-password';
+  static const lock = '/lock';
+
+  // Bottom-tab destinations.
+  static const home = '/home';
+  static const search = '/search';
+  static const library = '/library';
+  static const profile = '/profile';
+}
+
+/// Arguments for [Routes.otp] (passed as `extra`).
+class OtpArgs {
+  const OtpArgs({this.email, this.verifyEmail = false, this.password});
+
+  final String? email;
+
+  /// Code already emailed (right after sign-up): open on the code step.
+  final bool verifyEmail;
+
+  /// Sign-up password, to sign in automatically once verified.
+  final String? password;
+}
+
+/// Where the app should be, given its state. The single place that decides
+/// splash / onboarding / login / biometric lock / main app.
+///
+/// Returns null to stay on [location].
+@visibleForTesting
+String? appRedirect({
+  required String location,
+  required bool onboardingSeen,
+  required AsyncValue<AuthSession> auth,
+  required bool locked,
+}) {
+  String? goTo(String target) => location == target ? null : target;
+
+  // 1. First launch: intro slider before anything else.
+  if (!onboardingSeen) return goTo(Routes.onboarding);
+
+  // 2. Session still being restored from secure storage.
+  if (auth.isLoading && !auth.hasValue) return goTo(Routes.splash);
+
+  final signedIn = auth.value?.isSignedIn ?? false;
+  final inAuthFlow = location.startsWith(Routes.login);
+
+  // 3. Signed out: anywhere under /login is fine; everything else → login.
+  if (!signedIn) return inAuthFlow ? null : Routes.login;
+
+  // 4. Saved session + biometrics on: unlock first.
+  if (locked) return goTo(Routes.lock);
+
+  // 5. Signed in and unlocked: leave the gate screens for the app.
+  const gates = [Routes.splash, Routes.onboarding, Routes.lock];
+  if (inAuthFlow || gates.contains(location)) return Routes.home;
+  return null;
+}
+
+/// Re-runs the router's redirect whenever auth, lock or onboarding change.
+class _RouterRefresh extends ChangeNotifier {
+  _RouterRefresh(Ref ref) {
+    ref
+      ..listen(authControllerProvider, (_, _) => notifyListeners())
+      ..listen(appLockProvider, (_, _) => notifyListeners())
+      ..listen(onboardingSeenProvider, (_, _) => notifyListeners());
+  }
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = _RouterRefresh(ref);
+  ref.onDispose(refresh.dispose);
+
+  final router = GoRouter(
+    initialLocation: Routes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) => appRedirect(
+      location: state.matchedLocation,
+      onboardingSeen: ref.read(onboardingSeenProvider),
+      auth: ref.read(authControllerProvider),
+      locked: ref.read(appLockProvider),
+    ),
+    routes: [
+      GoRoute(
+        path: Routes.splash,
+        builder: (_, _) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: Routes.onboarding,
+        builder: (_, _) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: Routes.lock,
+        builder: (_, _) => const BiometricLockScreen(),
+      ),
+      GoRoute(
+        path: Routes.login,
+        builder: (_, _) => const LoginScreen(),
+        routes: [
+          GoRoute(
+            path: 'register',
+            builder: (_, _) => const RegisterScreen(),
+          ),
+          GoRoute(
+            path: 'otp',
+            builder: (_, state) {
+              final args = state.extra as OtpArgs? ?? const OtpArgs();
+              return OtpScreen(
+                initialEmail: args.email,
+                verifyEmail: args.verifyEmail,
+                password: args.password,
+              );
+            },
+          ),
+          GoRoute(
+            path: 'forgot-password',
+            builder: (_, state) =>
+                ForgotPasswordScreen(initialEmail: state.extra as String?),
+          ),
+        ],
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          for (final (path, screen) in const [
+            (Routes.home, HomeScreen()),
+            (Routes.search, SearchScreen()),
+            (Routes.library, LibraryScreen()),
+            (Routes.profile, ProfileScreen()),
+          ])
+            StatefulShellBranch(
+              routes: [GoRoute(path: path, builder: (_, _) => screen)],
+            ),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});

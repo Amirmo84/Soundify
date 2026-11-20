@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/device_security_widgets.dart';
 import '../../shared/widgets/app_message.dart';
 import 'auth_controller.dart';
-import 'forgot_password_screen.dart';
-import 'otp_screen.dart';
-import 'register_screen.dart';
 import 'validators.dart';
 import 'widgets/auth_fields.dart';
 import 'widgets/auth_header.dart';
@@ -67,13 +66,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _openOtp() => _openSideFlow(
-        (email) => OtpScreen(initialEmail: email),
+        (email) => context.push<String>(Routes.otp, extra: OtpArgs(email: email)),
         // The code only verified the email (no tokens).
         doneMessage: 'ایمیل شما تأیید شد. اکنون با رمز عبور وارد شوید.',
       );
 
   Future<void> _openForgotPassword() => _openSideFlow(
-        (email) => ForgotPasswordScreen(initialEmail: email),
+        (email) => context.push<String>(Routes.forgotPassword, extra: email),
         doneMessage: 'رمز عبور تغییر کرد. با رمز عبور جدید وارد شوید.',
       );
 
@@ -81,12 +80,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// with an email (done, but not signed in), prefill it and show
   /// [doneMessage] so the user can log in with their password.
   Future<void> _openSideFlow(
-    Widget Function(String email) screen, {
+    Future<String?> Function(String email) open, {
     required String doneMessage,
   }) async {
-    final email = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(builder: (_) => screen(_email.text.trim())),
-    );
+    final email = await open(_email.text.trim());
     if (email == null || !mounted) return;
     _email.text = email;
     _password.clear();
@@ -155,11 +152,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         TextButton(
                           onPressed: _loading
                               ? null
-                              : () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => const RegisterScreen(),
-                                    ),
-                                  ),
+                              : () => context.push(Routes.register),
                           child: const Text('ثبت‌نام'),
                         ),
                       ],

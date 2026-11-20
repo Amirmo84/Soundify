@@ -6,7 +6,7 @@ import 'package:soundify/app.dart';
 import 'package:soundify/core/network/dio_client.dart';
 import 'package:soundify/data/repositories/auth_repository.dart';
 import 'package:soundify/features/auth/otp_screen.dart';
-import 'package:soundify/features/dev/signed_in_placeholder.dart';
+import 'package:soundify/features/shell/app_shell.dart';
 
 import 'helpers/fakes.dart';
 
@@ -71,6 +71,6 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'ورود'));
     await tester.pumpAndSettle();
     expect(storage.tokens?.accessToken, 'acc');
-    expect(find.byType(SignedInPlaceholder), findsOneWidget);
+    expect(find.byType(AppShell), findsOneWidget);
   });
 }

@@ -6,10 +6,10 @@ It talks to the course API at `https://soundify.easyfound.ir/api/v1`
 
 The UI is **Persian, right-to-left**, with **light and dark** themes.
 
-> **Status:** authentication & security are complete. Catalog / search /
-> playlists / favorites, the audio player, and the remaining screens (splash,
-> onboarding, home, library, profile) are next. Screens marked *temporary*
-> below are scaffolding that the router (Step 3) replaces.
+> **Status:** authentication & security, navigation (splash, onboarding,
+> tabs) and the profile screen are complete. Catalog / search / playlists /
+> favorites (home, search, library tabs are placeholders for now) and the
+> audio player are next.
 
 ---
 
@@ -156,7 +156,7 @@ Checks run once per launch (`safe_device`) and are shown to the user:
 
 - A **status card** shows the verdict and each check
   (شناسایی نشد / شناسایی شد / نامشخص).
-- A **red banner** appears on the login screen (and signed-in screen) only on
+- A **red banner** appears on the login and profile screens only on
   a rooted device or emulator.
 - A check that fails to run shows "نامشخص" and never raises a false alarm.
 
@@ -172,15 +172,38 @@ Checks run once per launch (`safe_device`) and are shown to the user:
   then `dart run flutter_launcher_icons`.
 - **Material 3 light & dark themes** (violet brand colour, near-black dark
   surfaces); follows the system setting.
+- **Theme:** system / light / dark, chosen on the profile screen and
+  remembered across app starts.
 - Bottom messages come in three types, each with its own colour and icon
   (`showAppMessage`): **success** (green ✓), **error** (red ⚠), **info**
   (blue ⓘ).
 
-### 2.8 Developer aids (debug builds only)
+### 2.8 Navigation, splash & onboarding
+
+- **Native launch screen** (dark background + logo, including the Android 12+
+  system splash) instead of a white flash, followed by a **Flutter splash**
+  with the logo while the saved session is restored. Same background, so the
+  hand-over is seamless.
+- **Onboarding:** a 4-slide intro (welcome, search, playlists, background
+  playback) with page dots, "بعدی", "رد شدن" and "شروع کنید". Shown **only on
+  the first launch after install** — finishing or skipping saves a flag.
+- **One redirect rule decides where the user is** (`appRedirect`):
+  first launch → onboarding · session loading → splash · signed out → login
+  (register / OTP / forgot password allowed) · saved session + biometrics →
+  lock · otherwise → the app. Logging in, out, or a session expiring moves
+  the user automatically.
+- **Bottom tabs:** خانه، جست‌وجو، کتابخانه (پلی‌لیست‌ها / علاقه‌مندی‌ها)،
+  پروفایل. Each tab keeps its own page and scroll position; tapping the
+  current tab returns it to its first page.
+- **Profile:** user card (name, @username, email; pull down to refresh),
+  theme mode, biometric switch, device security status, logout with a
+  confirmation dialog.
+
+### 2.9 Developer aids (debug builds only)
 
 - One-line request log: `[dio] 200 POST /auth/login/ (312 ms)` —
   never logs headers or bodies (no tokens/passwords in logs).
-- "آزمایش تمدید توکن" card on the temporary signed-in screen: corrupts the
+- "آزمایش تمدید توکن" card on the profile screen: corrupts the
   access token so the automatic refresh can be watched on a real device.
 
 ---
@@ -207,7 +230,8 @@ core/storage, core/security             ← secure storage, prefs, biometrics, d
 | `EmailCodeController` | Shared base for "email a code → countdown → submit" flows; `OtpController` and `PasswordResetController` extend it. |
 | `biometricEnabledProvider`, `appLockProvider` | Biometric setting and startup lock. |
 | `deviceSecurityProvider` | Cached device security report. |
-| `AuthGate` *(temporary)* | Shows login / biometric lock / signed-in screen from the auth state; replaced by go_router redirects in Step 3. |
+| `routerProvider`, `appRedirect` | go_router configuration; the redirect picks splash / onboarding / login / lock / app from `authControllerProvider`, `appLockProvider` and `onboardingSeenProvider`, and re-runs whenever they change. |
+| `onboardingSeenProvider`, `themeModeProvider` | First-launch flag and theme choice, saved in SharedPreferences. |
 
 Screens keep only local UI state (form fields, loading spinners); all logic
 lives in controllers so it can be unit-tested without widgets.
@@ -246,7 +270,7 @@ endpoint, so it will sign in directly if the server is changed.
 
 ## 5. Tests
 
-`flutter test` — **57 tests**, no network or device needed (fake server,
+`flutter test` — **68 tests**, no network or device needed (fake server,
 in-memory storage, fake biometric sensor and fake security checker in
 `test/helpers/fakes.dart`).
 
@@ -260,6 +284,7 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `biometric_test.dart` | enabling needs a scan, startup lock, cancel/retry, "use password", no lock after fresh login |
 | `device_security_test.dart` | verdict rules, banner for root/emulator only, status card rows |
 | `widget_test.dart` | app starts in Persian RTL; login form validation |
+| `router_test.dart` | every redirect rule; onboarding only on first launch (finish / skip); tabs; logout → login; theme saved |
 | `app_message_test.dart` | success / error / info message colours and icons, light & dark |
 
 ---
@@ -275,12 +300,13 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `local_auth`, `local_auth_android` | Fingerprint / face login |
 | `safe_device` | Root / emulator / developer-mode detection |
 | `flutter_localizations`, `intl` | Persian locale, RTL |
-| `go_router` | Routing *(Step 3)* |
+| `go_router` | Routing, redirects, bottom-tab shell |
 | `just_audio`, `just_audio_background`, `audio_session` | Streaming playback, background audio, media notification *(Step 8)* |
 | `cached_network_image` | Album covers *(Step 6)* |
-| `smooth_page_indicator` | Onboarding slider *(Step 3)* |
+| `smooth_page_indicator` | Onboarding page dots |
 | `fake_async` *(dev)* | Testing countdown timers |
 | `flutter_launcher_icons` *(dev)* | Generates the Android app icon |
+| `flutter_native_splash` *(dev)* | Generates the native launch screen |
 
 Font: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL OFL 1.1,
 `assets/fonts/OFL.txt`).
@@ -295,6 +321,7 @@ lib/
   app.dart                      MaterialApp: themes, fa_IR locale (RTL)
   core/
     config.dart                 base URL, timeouts
+    router/                     go_router routes + redirect rule
     network/                    Dio client, AuthInterceptor, ApiException, logger
     storage/                    secure token storage, SharedPreferences
     security/                   biometric service, device security checks
@@ -306,8 +333,12 @@ lib/
   features/
     auth/                       login, register, OTP, forgot password,
                                 biometric lock, controllers, validators, widgets
-    dev/                        temporary signed-in screen (+ debug tools)
-  shared/widgets/               bottom messages, device security banner & card
+    onboarding/, splash/        first-launch slider, splash screen
+    shell/                      bottom-tab frame
+    home/, search/, library/    tabs (placeholders until Steps 6–7)
+    profile/                    profile & settings
+    dev/                        debug-only token-refresh check
+  shared/widgets/               logo, bottom messages, device security widgets
 test/                           unit + widget tests, helpers/fakes.dart
 android/                        manifest (permissions, audio service), Gradle mirrors
 ```

@@ -105,7 +105,10 @@ void main() {
       ),
       signedIn: true,
     );
-    await tester.ensureVisible(find.byType(DeviceSecurityCard));
+    await tester.tap(find.text('پروفایل'));
+    await tester.pumpAndSettle();
+    // The profile is a lazy list: scroll until the card is built.
+    await tester.scrollUntilVisible(find.byType(DeviceSecurityCard), 300);
 
     expect(find.text('دستگاه امن است، با چند هشدار'), findsOneWidget);
     expect(find.text('شناسایی نشد'), findsNWidgets(3));

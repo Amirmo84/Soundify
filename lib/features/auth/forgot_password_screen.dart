@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'password_reset_controller.dart';
@@ -69,14 +70,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         newPassword: _password.text,
       ),
     );
-    if (!ok || !mounted || signedIn == null) return;
-    if (signedIn!) {
-      // Drop the auth screens; the root shows the signed-in UI.
-      Navigator.of(context).popUntil((r) => r.isFirst);
-    } else {
-      // Password changed; log in manually (email filled in).
-      Navigator.of(context).pop(email);
-    }
+    // Signed in → the router redirects to home on its own.
+    // Password changed but not signed in → log in manually (email filled in).
+    if (ok && mounted && signedIn == false) context.pop(email);
   }
 
   void _changeEmail() {

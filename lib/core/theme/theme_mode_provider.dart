@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Current theme mode (system / light / dark).
-///
-/// In-memory for now; Step 10 (profile & settings) persists the choice in
-/// SharedPreferences and adds the toggle to the profile screen.
+import '../storage/prefs.dart';
+
+/// Theme mode (system / light / dark), remembered across app starts.
 final themeModeProvider =
     NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
 
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() => ThemeMode.system;
+  ThemeMode build() {
+    final saved = ref.read(sharedPreferencesProvider).getString(PrefKeys.themeMode);
+    return ThemeMode.values.asNameMap()[saved] ?? ThemeMode.system;
+  }
 
-  void setMode(ThemeMode mode) => state = mode;
+  Future<void> setMode(ThemeMode mode) async {
+    state = mode;
+    await ref
+        .read(sharedPreferencesProvider)
+        .setString(PrefKeys.themeMode, mode.name);
+  }
 }

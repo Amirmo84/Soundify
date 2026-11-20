@@ -12,4 +12,6 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
 
 abstract final class PrefKeys {
   static const biometricEnabled = 'biometric_enabled';
+  static const onboardingSeen = 'onboarding_seen';
+  static const themeMode = 'theme_mode';
 }

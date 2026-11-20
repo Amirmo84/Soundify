@@ -198,7 +198,11 @@ Future<List<Override>> appTestOverrides({
   DeviceSecurityReport deviceSecurity = FakeDeviceSecurityService.secure,
   Map<String, Object> prefs = const {},
 }) async {
-  SharedPreferences.setMockInitialValues(prefs);
+  // Onboarding counts as seen unless a test says otherwise.
+  SharedPreferences.setMockInitialValues({
+    PrefKeys.onboardingSeen: true,
+    ...prefs,
+  });
   return [
     sharedPreferencesProvider
         .overrideWithValue(await SharedPreferences.getInstance()),

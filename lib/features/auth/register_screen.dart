@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/app_message.dart';
 import 'auth_controller.dart';
-import 'otp_screen.dart';
 import 'validators.dart';
 import 'widgets/auth_fields.dart';
 import 'widgets/auth_header.dart';
@@ -48,22 +49,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             password: password,
             displayName: _displayName.text.trim(),
           );
-      if (!mounted) return;
-      switch (outcome) {
-        case RegisterOutcome.signedIn:
-          // Drop the auth screens; the root shows the signed-in UI.
-          Navigator.of(context).popUntil((r) => r.isFirst);
-        case RegisterOutcome.verificationRequired:
-          // Server emailed a code: go straight to entering it.
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute<void>(
-              builder: (_) => OtpScreen(
-                initialEmail: email,
-                verifyEmail: true,
-                password: password,
-              ),
-            ),
-          );
+      // Signed in → the router redirects to home on its own.
+      // Code emailed → go straight to entering it.
+      if (mounted && outcome == RegisterOutcome.verificationRequired) {
+        context.pushReplacement(
+          Routes.otp,
+          extra: OtpArgs(email: email, verifyEmail: true, password: password),
+        );
       }
     } on ApiException catch (e) {
       if (mounted) {
@@ -163,7 +155,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       const Text('قبلاً ثبت‌نام کرده‌اید؟'),
                       TextButton(
                         onPressed:
-                            _loading ? null : () => Navigator.of(context).pop(),
+                            _loading ? null : () => context.pop(),
                         child: const Text('ورود'),
                       ),
                     ],

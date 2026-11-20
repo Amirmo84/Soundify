@@ -11,7 +11,7 @@ import 'package:soundify/data/repositories/auth_repository.dart';
 import 'package:soundify/features/auth/biometric_controller.dart';
 import 'package:soundify/features/auth/biometric_lock_screen.dart';
 import 'package:soundify/features/auth/login_screen.dart';
-import 'package:soundify/features/dev/signed_in_placeholder.dart';
+import 'package:soundify/features/shell/app_shell.dart';
 
 import 'helpers/fakes.dart';
 
@@ -78,7 +78,7 @@ void main() {
     // The lock screen prompted on open; the (fake) scan succeeded.
     expect(biometric.prompts, 1);
     expect(find.byType(BiometricLockScreen), findsNothing);
-    expect(find.byType(SignedInPlaceholder), findsOneWidget);
+    expect(find.byType(AppShell), findsOneWidget);
   });
 
   testWidgets('cancelled prompt stays locked; retry unlocks', (tester) async {
@@ -90,7 +90,7 @@ void main() {
     biometric.nextResult = BiometricResult.success;
     await tester.tap(find.widgetWithText(FilledButton, 'ورود با اثر انگشت'));
     await tester.pumpAndSettle();
-    expect(find.byType(SignedInPlaceholder), findsOneWidget);
+    expect(find.byType(AppShell), findsOneWidget);
   });
 
   testWidgets('"use password" signs out and turns biometrics off',
@@ -110,7 +110,7 @@ void main() {
 
   testWidgets('biometric off → no lock screen', (tester) async {
     await pumpApp(tester, storage: savedSession());
-    expect(find.byType(SignedInPlaceholder), findsOneWidget);
+    expect(find.byType(AppShell), findsOneWidget);
     expect(biometric.prompts, 0);
   });
 
@@ -124,12 +124,14 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'ورود'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(SignedInPlaceholder), findsOneWidget);
+    expect(find.byType(AppShell), findsOneWidget);
     expect(biometric.prompts, 0);
   });
 
-  testWidgets('switch on the signed-in screen enables it', (tester) async {
+  testWidgets('switch on the profile tab enables it', (tester) async {
     await pumpApp(tester, storage: savedSession());
+    await tester.tap(find.text('پروفایل'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byType(SwitchListTile));
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
