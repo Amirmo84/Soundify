@@ -11,9 +11,12 @@ import 'package:soundify/data/models/auth_tokens.dart';
 import 'package:soundify/data/models/login_result.dart';
 import 'package:soundify/data/models/otp_request_result.dart';
 import 'package:soundify/data/models/otp_verify_result.dart';
+import 'package:soundify/data/models/paged.dart';
 import 'package:soundify/data/models/register_result.dart';
+import 'package:soundify/data/models/track.dart';
 import 'package:soundify/data/models/user.dart';
 import 'package:soundify/data/repositories/auth_repository.dart';
+import 'package:soundify/data/repositories/tracks_repository.dart';
 
 /// In-memory token storage (no platform channel in tests).
 class MemoryTokenStorage extends SecureTokenStorage {
@@ -211,4 +214,82 @@ Future<List<Override>> appTestOverrides({
     deviceSecurityServiceProvider
         .overrideWithValue(FakeDeviceSecurityService(deviceSecurity)),
   ];
+}
+
+Track fakeTrack(String id, {String artist = 'Ebi'}) => Track(
+      id: id,
+      title: 'Song $id',
+      artist: artist,
+      album: 'Album',
+      coverUrl: '',
+      duration: const Duration(seconds: 200),
+      streamUrl: 'https://example.test/$id',
+    );
+
+/// One recorded `list()` call.
+typedef ListCall = ({int page, String? query, String? artist, CancelToken? token});
+
+/// In-memory catalog: [catalog] split into pages of [pageSize]. A search
+/// matches title or artist (case-insensitive). Set [failNext] to make the
+/// next call throw, [delay] to slow calls down.
+class FakeTracksRepository extends TracksRepository {
+  FakeTracksRepository(this.catalog, {this.featuredTracks = const []})
+      : super(Dio());
+
+  List<Track> catalog;
+  List<Track> featuredTracks;
+  int pageSize = 3;
+  Duration delay = Duration.zero;
+  ApiException? failNext;
+  final calls = <ListCall>[];
+
+  static const serverError = ApiException(
+    code: 'server_error',
+    message: 'خطای سرور. کمی بعد دوباره تلاش کنید.',
+    statusCode: 500,
+  );
+
+  @override
+  Future<List<Track>> featured() async {
+    await Future<void>.delayed(delay);
+    _maybeFail();
+    return featuredTracks;
+  }
+
+  @override
+  Future<Paged<Track>> list({
+    int page = 1,
+    String? query,
+    String? artist,
+    CancelToken? cancelToken,
+  }) async {
+    calls.add((page: page, query: query, artist: artist, token: cancelToken));
+    await Future<void>.delayed(delay);
+    if (cancelToken?.isCancelled ?? false) {
+      throw const ApiException(code: 'cancelled', message: 'درخواست لغو شد.');
+    }
+    _maybeFail();
+    final q = query?.toLowerCase();
+    final matches = catalog.where((t) {
+      if (artist != null && t.artist != artist) return false;
+      if (q == null) return true;
+      return t.title.toLowerCase().contains(q) ||
+          t.artist.toLowerCase().contains(q);
+    }).toList();
+    final start = (page - 1) * pageSize;
+    final items = matches.skip(start).take(pageSize).toList();
+    return Paged(
+      items: items,
+      totalCount: matches.length,
+      hasMore: start + pageSize < matches.length,
+    );
+  }
+
+  void _maybeFail() {
+    final error = failNext;
+    if (error != null) {
+      failNext = null;
+      throw error;
+    }
+  }
 }
