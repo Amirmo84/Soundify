@@ -6,16 +6,18 @@ It talks to the course API at `https://soundify.easyfound.ir/api/v1`
 
 The UI is **Persian, right-to-left**, with **light and dark** themes.
 
-> **Status:** all features are implemented — authentication & security,
-> navigation, catalog & search, favorites, playlists and the **audio player
-> with background playback**. Remaining: release APK and delivery.
+> **Status:** complete — authentication & security, navigation, catalog &
+> search, favorites, playlists and the **audio player with background
+> playback**. Release APK: `app-arm64-v8a-release.apk` (see
+> [Release build](#release-build)); links to the repo, APK and demo video are
+> in [`LINKS.txt`](LINKS.txt).
 
 ---
 
 ## Contents
 
 1. [Running the project](#1-running-the-project)
-2. [Features built so far](#2-features-built-so-far)
+2. [Features](#2-features)
 3. [Architecture](#3-architecture)
 4. [Server API notes (observed behaviour)](#4-server-api-notes-observed-behaviour)
 5. [Tests](#5-tests)
@@ -41,8 +43,31 @@ The UI is **Persian, right-to-left**, with **light and dark** themes.
 flutter pub get
 flutter run                      # debug, on a connected device
 flutter test                     # unit + widget tests
-flutter build apk --release --split-per-abi   # → app-arm64-v8a-release.apk
 ```
+
+### Release build
+
+```bash
+flutter build apk --release --split-per-abi --target-platform android-arm64
+# → build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+```
+
+- **R8** code shrinking + resource shrinking are on for release.
+  `res/raw/keep.xml` keeps the notification icon `ic_stat_soundify`: it's
+  only named from Dart, so the shrinker would otherwise delete it and the
+  media notification wouldn't appear.
+- **Signing:** `android/key.properties` (gitignored) points at the release
+  keystore `android/app/soundify-release.jks` (also gitignored):
+  ```properties
+  storePassword=…
+  keyPassword=…
+  keyAlias=soundify
+  storeFile=soundify-release.jks
+  ```
+  Without that file (e.g. a fresh clone) the release build is signed with the
+  debug keys, so it still builds and installs.
+- An APK signed with a different key can't replace an installed one —
+  uninstall the debug build first (`adb uninstall ir.soundify.soundify`).
 
 ### If pub.dev / Google Maven are blocked (e.g. from Iran)
 
@@ -68,7 +93,7 @@ The project is set up to build from mirrors:
 
 ---
 
-## 2. Features built so far
+## 2. Features
 
 ### 2.1 Sign-up & login
 
