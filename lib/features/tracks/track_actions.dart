@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/platform/notification_permission.dart';
 import '../../data/models/track.dart';
 import '../../shared/widgets/app_message.dart';
 import '../player/player_controller.dart';
@@ -16,6 +17,8 @@ Future<void> playTrack(
 }) async {
   try {
     await ref.read(playerControllerProvider.notifier).playQueue(queue, index);
+    // First playback: ask (once) to show the media notification (Android 13+).
+    await ref.read(notificationPromptProvider).askOnceIfNeeded();
   } on PlayerFailure catch (e) {
     if (context.mounted) {
       showAppMessage(context, e.message, type: MessageType.error);

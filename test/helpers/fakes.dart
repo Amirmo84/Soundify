@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:soundify/core/network/api_exception.dart';
+import 'package:soundify/core/platform/notification_permission.dart';
 import 'package:soundify/core/security/biometric_service.dart';
 import 'package:soundify/core/security/device_security.dart';
 import 'package:soundify/core/storage/prefs.dart';
@@ -222,6 +223,7 @@ Future<List<Override>> appTestOverrides({
   FakeFavoritesRepository? favorites,
   FakePlaylistsRepository? playlists,
   FakePlayerEngine? player,
+  FakeNotificationPermission? notifications,
   DeviceSecurityReport deviceSecurity = FakeDeviceSecurityService.secure,
   Map<String, Object> prefs = const {},
 }) async {
@@ -250,6 +252,9 @@ Future<List<Override>> appTestOverrides({
       playlists ?? FakePlaylistsRepository(),
     ),
     playerEngineProvider.overrideWithValue(player ?? FakePlayerEngine()),
+    notificationPermissionProvider.overrideWithValue(
+      notifications ?? FakeNotificationPermission(),
+    ),
   ];
 }
 
@@ -628,5 +633,24 @@ class FakePlayerEngine implements PlayerEngine {
     await _states.close();
     await _positions.close();
     await _failures.close();
+  }
+}
+
+/// Notification permission stand-in (Android 13+ dialog).
+class FakeNotificationPermission extends NotificationPermission {
+  FakeNotificationPermission({this.granted = false, this.userAllows = true});
+
+  bool granted;
+  final bool userAllows;
+  int requests = 0;
+
+  @override
+  Future<bool> isGranted() async => granted;
+
+  @override
+  Future<bool> request() async {
+    requests++;
+    granted = userAllows;
+    return granted;
   }
 }

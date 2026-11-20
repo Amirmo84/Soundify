@@ -6,10 +6,9 @@ It talks to the course API at `https://soundify.easyfound.ir/api/v1`
 
 The UI is **Persian, right-to-left**, with **light and dark** themes.
 
-> **Status:** authentication & security, navigation (splash, onboarding,
-> tabs), profile, the catalog (home, artist pages, live search), favorites
-> and **playlists (full CRUD)** are complete. The audio player is next;
-> tapping a track says playback is coming.
+> **Status:** all features are implemented — authentication & security,
+> navigation, catalog & search, favorites, playlists and the **audio player
+> with background playback**. Remaining: release APK and delivery.
 
 ---
 
@@ -250,7 +249,35 @@ Checks run once per launch (`safe_device`) and are shown to the user:
 - Edits, deletes and track removals show instantly and are rolled back with
   an error message if the server refuses.
 
-### 2.12 Developer aids (debug builds only)
+### 2.12 Audio player & background playback
+
+- **Streaming** with `just_audio` from each track's `stream_url`; the server
+  answers byte-range requests with **HTTP 206 Partial Content**, so playback
+  starts quickly and seeking doesn't download the whole file.
+- **Tapping any track** (home, artist, search, favorites, playlist, "پخش همه")
+  plays it with the rest of that list as the queue; the **next track starts
+  automatically** when one ends. A track that fails to load is skipped with
+  an error message.
+- **Mini player** above the tabs on every page (cover, title, artist,
+  play/pause, next, progress line); the playing track is highlighted in
+  lists.
+- **Full-screen player** (tap the mini player; close with ⌄, back, or by
+  **swiping down**): large cover, ♡, add to playlist, **seek bar** with
+  buffered part and elapsed / total time (Persian digits), previous ·
+  play/pause · next, shuffle, repeat (off / all / one) and an **equalizer**
+  (Android's built-in effect: on/off + per-band gain).
+- **Background playback** (`just_audio_background`): keeps playing with the
+  screen off or the app in the background; an **audio session** for music
+  pauses for calls and when headphones are unplugged.
+- **Media notification & lock screen:** cover, title, artist and album with
+  play/pause, next and previous; a white status-bar icon of the logo, tinted
+  violet. On Android 13+ the app asks for the **notification permission**
+  once, at the first playback (via a small channel in `MainActivity.kt`).
+- Media controls and the seek bar keep a left-to-right layout in the RTL app
+  (Material's bidirectionality guidance for media).
+- Logging out stops playback.
+
+### 2.13 Developer aids (debug builds only)
 
 - One-line request log: `[dio] 200 POST /auth/login/ (312 ms)` —
   never logs headers or bodies (no tokens/passwords in logs).
@@ -282,6 +309,8 @@ core/storage, core/security             ← secure storage, prefs, biometrics, d
 | `searchQueryProvider` | The debounced search text. |
 | `favoritesProvider`, `isFavoriteProvider(track)` | The user's liked tracks (reloaded on sign-in/out) and per-track liked state; optimistic `toggle` with rollback. |
 | `playlistsProvider`, `playlistDetailProvider(id)` | The user's playlists (create / edit / delete / add track) and one playlist with its tracks (remove track); instant changes with rollback, kept in sync with each other. |
+| `PlayerEngine` / `AudioPlayerEngine` | Wraps `just_audio` + `just_audio_background` (queue, 206 streaming, media items for the notification, equalizer); a fake in tests. |
+| `playerControllerProvider`, `playerPositionProvider` | What's playing (queue, index, playing/buffering, shuffle, repeat) and the seek-bar position; `playQueue`, next/previous, seek. |
 | `authControllerProvider` | App-wide session state (`signedIn(user)` / `signedOut`); login, OTP verify, reset, register, logout, session restore. |
 | `EmailCodeController` | Shared base for "email a code → countdown → submit" flows; `OtpController` and `PasswordResetController` extend it. |
 | `biometricEnabledProvider`, `appLockProvider` | Biometric setting and startup lock. |
@@ -337,7 +366,7 @@ needed.
 
 ## 5. Tests
 
-`flutter test` — **150 tests**, no network or device needed (fake server,
+`flutter test` — **188 tests**, no network or device needed (fake server,
 in-memory storage, fake biometric sensor and fake security checker in
 `test/helpers/fakes.dart`).
 
@@ -359,6 +388,10 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `catalog_screens_test.dart` | home sections, infinite scroll, error → retry, artist page, search (debounce, short input, no results, clear) |
 | `favorites_test.dart` | real list response parsing, 409 & 404 as success, optimistic like/unlike, rollback on error, double tap, ♡ on home → favorites tab, undo |
 | `playlists_test.dart` | playlist parsing, every CRUD request (method, path, body; 409 on add), instant edit/delete/remove with rollback, create via dialog, add from Home's ⋮, swipe-remove, rename, delete |
+| `player_controller_test.dart` | queue playback, no reload of the current track, auto-advance, play/pause, next/previous (3 s rule), shuffle/repeat, load failure, logout stops, notification info |
+| `mini_player_test.dart` | shown while playing, controls, progress, across tabs, playing-track highlight, error messages |
+| `player_screen_test.dart` | opens with the current track, seek bar (Persian times, buffered, seek on release), controls, shuffle/repeat, like, equalizer sheet, close, swipe down to close |
+| `notification_permission_test.dart` | asks once at the first playback, not when already granted |
 | `app_message_test.dart` | success / error / info message colours and icons, light & dark |
 
 ---
@@ -400,7 +433,8 @@ lib/
     storage/                    secure token storage, SharedPreferences
     security/                   biometric service, device security checks
     theme/                      colours, light/dark themes, theme mode
-    utils/                      countdown timer, Persian→ASCII digits
+    utils/                      countdown timer, Persian digits & durations
+    platform/                   notification permission (Android 13+)
   data/
     models/                     Track, Playlist, Paged, AuthTokens, User, auth results
     repositories/               Auth, Tracks, Favorites, Playlists repositories
@@ -411,7 +445,9 @@ lib/
     shell/                      bottom-tab frame
     home/                       home tab, featured / artist sections, artist page
     search/                     search tab + debounced query
-    tracks/                     paged track list (state + widget), track tap
+    tracks/                     paged track list (state + widget), track tap, ♡ + ⋮
+    player/                     engine (just_audio), controller, mini player,
+                                full player, equalizer
     favorites/                  favorites state, ♡ button, favorites tab
     playlists/                  playlists state, tab, playlist page, dialogs,
                                 add-to-playlist sheet, track ⋮ menu
