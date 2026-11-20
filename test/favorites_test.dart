@@ -260,6 +260,12 @@ void main() {
         findsOneWidget,
       );
 
+      expect(
+        find.text('«Song 2» به علاقه‌مندی‌ها اضافه شد.'),
+        findsOneWidget,
+        reason: 'green confirmation after liking',
+      );
+
       await openFavorites(tester);
       expect(find.text('۱ آهنگ'), findsOneWidget);
       expect(find.widgetWithText(TrackTile, 'Song 2'), findsOneWidget);
@@ -299,6 +305,37 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('خطای سرور. کمی بعد دوباره تلاش کنید.'), findsOneWidget);
+    });
+
+    testWidgets('unlike on Home also offers undo', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(heartOf('Song 4'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(heartOf('Song 4'));
+      await tester.pumpAndSettle();
+      expect(find.text('«Song 4» از علاقه‌مندی‌ها حذف شد.'), findsOneWidget);
+
+      await tester.tap(find.text('بازگرداندن'));
+      await tester.pumpAndSettle();
+      expect(favorites.requests, ['add:4', 'remove:4', 'add:4']);
+    });
+
+    testWidgets('message still shows when the server is slow and the row '
+        'is gone (favorites tab)', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(heartOf('Song 5'));
+      await tester.pumpAndSettle();
+      await openFavorites(tester);
+      favorites.delay = const Duration(milliseconds: 300);
+
+      await tester.tap(heartOf('Song 5'));
+      await tester.pump(); // row removed at once (optimistic)
+      expect(find.widgetWithText(TrackTile, 'Song 5'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 400)); // server answers
+      await tester.pumpAndSettle();
+
+      expect(find.text('«Song 5» از علاقه‌مندی‌ها حذف شد.'), findsOneWidget);
     });
   });
 }

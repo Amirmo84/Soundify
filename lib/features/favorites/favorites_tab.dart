@@ -59,8 +59,7 @@ class FavoritesTab extends ConsumerWidget {
                   isCurrent: track.id == currentId,
                   onTap: () =>
                       playTrack(context, ref, queue: tracks, index: i - 1),
-                  trailing:
-                      TrackRowActions(track: track, offerUndoOnUnlike: true),
+                  trailing: TrackRowActions(track: track),
                 );
               },
             );

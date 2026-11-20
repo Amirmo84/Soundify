@@ -6,21 +6,16 @@ import '../playlists/playlist_widgets.dart';
 
 /// The ♡ and ⋮ ("add to playlist") buttons at the end of a track row.
 class TrackRowActions extends StatelessWidget {
-  const TrackRowActions({
-    super.key,
-    required this.track,
-    this.offerUndoOnUnlike = false,
-  });
+  const TrackRowActions({super.key, required this.track});
 
   final Track track;
-  final bool offerUndoOnUnlike;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FavoriteButton(track: track, offerUndo: offerUndoOnUnlike),
+        FavoriteButton(track: track),
         TrackMenuButton(track: track),
       ],
     );

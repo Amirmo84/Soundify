@@ -51,8 +51,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The tabs stay rendered underneath the player, so look only inside it.
+  Finder inPlayer(Finder f) =>
+      find.descendant(of: find.byType(PlayerScreen), matching: f);
+
   Future<void> tapTooltip(WidgetTester tester, String tooltip) async {
-    await tester.tap(find.byTooltip(tooltip));
+    await tester.tap(inPlayer(find.byTooltip(tooltip)));
     await tester.pumpAndSettle();
   }
 
@@ -61,10 +65,10 @@ void main() {
     await openPlayer(tester);
 
     expect(find.byType(PlayerScreen), findsOneWidget);
-    expect(find.text('در حال پخش'), findsOneWidget);
-    expect(find.text('Song 2'), findsOneWidget);
-    expect(find.text('Artist 2 · Album'), findsOneWidget);
-    expect(find.byTooltip('توقف'), findsOneWidget);
+    expect(inPlayer(find.text('در حال پخش')), findsOneWidget);
+    expect(inPlayer(find.text('Song 2')), findsOneWidget);
+    expect(inPlayer(find.text('Artist 2 · Album')), findsOneWidget);
+    expect(inPlayer(find.byTooltip('توقف')), findsOneWidget);
   });
 
   testWidgets('seek bar shows elapsed / total in Persian and seeks',
@@ -79,14 +83,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('۱:۲۳'), findsOneWidget);
-    expect(find.text('۴:۰۵'), findsOneWidget);
-    final slider = tester.widget<Slider>(find.byType(Slider));
+    expect(inPlayer(find.text('۱:۲۳')), findsOneWidget);
+    expect(inPlayer(find.text('۴:۰۵')), findsOneWidget);
+    final slider = tester.widget<Slider>(inPlayer(find.byType(Slider)));
     expect(slider.value, 83000);
     expect(slider.secondaryTrackValue, 120000);
 
     // Drag the thumb to the end → seeks there on release.
-    await tester.drag(find.byType(Slider), const Offset(600, 0));
+    await tester.drag(inPlayer(find.byType(Slider)), const Offset(600, 0));
     await tester.pumpAndSettle();
     expect(player.calls.last, startsWith('seek:'));
     expect(
@@ -104,31 +108,31 @@ void main() {
     expect(player.playing, isTrue);
 
     await tapTooltip(tester, 'آهنگ بعدی');
-    expect(find.text('Song 3'), findsOneWidget);
+    expect(inPlayer(find.text('Song 3')), findsOneWidget);
 
     player.position = Duration.zero;
     await tapTooltip(tester, 'آهنگ قبلی');
-    expect(find.text('Song 2'), findsOneWidget);
+    expect(inPlayer(find.text('Song 2')), findsOneWidget);
   });
 
   testWidgets('shuffle and repeat toggle with clear labels', (tester) async {
     await openPlayer(tester);
 
     await tapTooltip(tester, 'پخش تصادفی: خاموش');
-    expect(find.byTooltip('پخش تصادفی: روشن'), findsOneWidget);
+    expect(inPlayer(find.byTooltip('پخش تصادفی: روشن')), findsOneWidget);
 
     await tapTooltip(tester, 'تکرار: خاموش');
-    expect(find.byTooltip('تکرار: همه'), findsOneWidget);
+    expect(inPlayer(find.byTooltip('تکرار: همه')), findsOneWidget);
     await tapTooltip(tester, 'تکرار: همه');
-    expect(find.byTooltip('تکرار: همین آهنگ'), findsOneWidget);
-    expect(find.byIcon(Icons.repeat_one_rounded), findsOneWidget);
+    expect(inPlayer(find.byTooltip('تکرار: همین آهنگ')), findsOneWidget);
+    expect(inPlayer(find.byIcon(Icons.repeat_one_rounded)), findsOneWidget);
   });
 
   testWidgets('like from the player', (tester) async {
     await openPlayer(tester);
     await tapTooltip(tester, 'افزودن به علاقه‌مندی‌ها');
     expect(favorites.requests, ['add:2']);
-    expect(find.byTooltip('حذف از علاقه‌مندی‌ها'), findsOneWidget);
+    expect(inPlayer(find.byTooltip('حذف از علاقه‌مندی‌ها')), findsOneWidget);
   });
 
   testWidgets('equalizer sheet (no Android effect in tests)', (tester) async {
@@ -144,5 +148,62 @@ void main() {
     expect(find.byType(PlayerScreen), findsNothing);
     expect(find.byType(MiniPlayer), findsOneWidget);
     expect(player.playing, isTrue);
+  });
+
+  testWidgets('swipe down far → closes (like the ⌄ button)', (tester) async {
+    await openPlayer(tester);
+    await tester.drag(
+      inPlayer(find.text('در حال پخش')),
+      const Offset(0, 400),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerScreen), findsNothing);
+    expect(find.byType(MiniPlayer), findsOneWidget);
+  });
+
+  testWidgets('quick flick down → closes', (tester) async {
+    await openPlayer(tester);
+    await tester.fling(
+      inPlayer(find.text('در حال پخش')),
+      const Offset(0, 120),
+      1500,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerScreen), findsNothing);
+  });
+
+  testWidgets('short slow drag → springs back, stays open', (tester) async {
+    await openPlayer(tester);
+    final top = tester.getTopLeft(inPlayer(find.text('در حال پخش'))).dy;
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(inPlayer(find.text('در حال پخش'))),
+    );
+    await gesture.moveBy(const Offset(0, 30));
+    await gesture.moveBy(const Offset(0, 30));
+    await tester.pump();
+    // Follows the finger while dragging.
+    expect(
+      tester.getTopLeft(inPlayer(find.text('در حال پخش'))).dy,
+      greaterThan(top + 40),
+    );
+    await tester.pump(const Duration(seconds: 1)); // slow: no fling
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PlayerScreen), findsOneWidget);
+    expect(tester.getTopLeft(inPlayer(find.text('در حال پخش'))).dy, top);
+  });
+
+  testWidgets('dragging the seek bar sideways does not close it',
+      (tester) async {
+    await openPlayer(tester);
+    player.emitPosition(
+      const PositionData(duration: Duration(seconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(inPlayer(find.byType(Slider)), const Offset(300, 40));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerScreen), findsOneWidget);
   });
 }

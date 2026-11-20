@@ -7,35 +7,39 @@ import '../../data/models/track.dart';
 import '../../shared/widgets/app_message.dart';
 import 'favorites_controller.dart';
 
-/// ❤ like / unlike. Flips instantly (optimistic); if the server refuses,
-/// it flips back and an error message is shown.
-///
-/// With [offerUndo] (the favorites tab, where unliking removes the row),
-/// unliking shows a "بازگرداندن" action.
+/// ❤ like / unlike. Flips instantly (optimistic) and confirms with a
+/// message: liking → green "added"; unliking → "removed" with an undo
+/// (بازگرداندن). If the server refuses, it flips back with an error.
 class FavoriteButton extends ConsumerWidget {
-  const FavoriteButton({super.key, required this.track, this.offerUndo = false});
+  const FavoriteButton({super.key, required this.track});
 
   final Track track;
-  final bool offerUndo;
 
   Future<void> _toggle(BuildContext context, WidgetRef ref, bool liked) async {
     final favorites = ref.read(favoritesProvider.notifier);
+    // Captured now: unliking in the favorites tab removes this row (and
+    // this button) before the server answers.
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await favorites.toggle(track);
-      if (liked && offerUndo && context.mounted) {
-        showAppMessage(
-          context,
+      if (liked) {
+        showAppMessageOn(
+          messenger,
           '«${track.title}» از علاقه‌مندی‌ها حذف شد.',
           action: SnackBarAction(
             label: 'بازگرداندن',
             onPressed: () => favorites.toggle(track),
           ),
         );
+      } else {
+        showAppMessageOn(
+          messenger,
+          '«${track.title}» به علاقه‌مندی‌ها اضافه شد.',
+          type: MessageType.success,
+        );
       }
     } on ApiException catch (e) {
-      if (context.mounted) {
-        showAppMessage(context, e.message, type: MessageType.error);
-      }
+      showAppMessageOn(messenger, e.message, type: MessageType.error);
     }
   }
 

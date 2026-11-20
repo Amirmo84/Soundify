@@ -129,11 +129,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         // Slides up from the bottom, like opening a sheet.
         pageBuilder: (_, state) => CustomTransitionPage<void>(
           key: state.pageKey,
+          // The tabs stay painted underneath, visible while swiping down.
+          opaque: false,
           child: const PlayerScreen(),
           transitionsBuilder: (_, animation, _, child) => SlideTransition(
-            position: Tween(begin: const Offset(0, 1), end: Offset.zero)
-                .chain(CurveTween(curve: Curves.easeOutCubic))
-                .animate(animation),
+            position: Tween(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
             child: child,
           ),
         ),

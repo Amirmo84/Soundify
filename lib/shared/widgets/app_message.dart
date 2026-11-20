@@ -23,13 +23,31 @@ void showAppMessage(
   MessageType type = MessageType.info,
   SnackBarAction? action,
   Duration duration = const Duration(seconds: 4),
+}) =>
+    showAppMessageOn(
+      ScaffoldMessenger.of(context),
+      message,
+      type: type,
+      action: action,
+      duration: duration,
+    );
+
+/// Same, on a [messenger] captured earlier — for messages shown after an
+/// `await`, when the widget that asked may already be gone (e.g. a list row
+/// removed by the action itself).
+void showAppMessageOn(
+  ScaffoldMessengerState messenger,
+  String message, {
+  MessageType type = MessageType.info,
+  SnackBarAction? action,
+  Duration duration = const Duration(seconds: 4),
 }) {
   final (color, icon) = switch (type) {
     MessageType.success => (AppPalette.messageSuccess, Icons.check_circle),
     MessageType.error => (AppPalette.messageError, Icons.error),
     MessageType.info => (AppPalette.messageInfo, Icons.info),
   };
-  ScaffoldMessenger.of(context)
+  messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(

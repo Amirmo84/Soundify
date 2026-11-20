@@ -14,7 +14,8 @@ import 'player_engine.dart';
 
 /// Full-screen player: big cover, title / artist, ♡, add to playlist, seek
 /// bar with elapsed / total time, previous · play/pause · next, shuffle,
-/// repeat and the equalizer. Opened from the mini player.
+/// repeat and the equalizer. Opened from the mini player; closed with the ⌄
+/// button, the back gesture, or by swiping it down.
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key});
 
@@ -24,87 +25,95 @@ class PlayerScreen extends ConsumerWidget {
     final track = now.track;
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        leading: IconButton(
-          tooltip: 'بستن',
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text('در حال پخش'),
-        actions: [
-          IconButton(
-            tooltip: 'اکولایزر',
-            icon: const Icon(Icons.equalizer_rounded),
-            onPressed: () => showEqualizerSheet(context, ref),
+    return SwipeDownToClose(
+      onClose: () => context.pop(),
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          leading: IconButton(
+            tooltip: 'بستن',
+            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
+            onPressed: () => context.pop(),
           ),
-        ],
-      ),
-      extendBodyBehindAppBar: true,
-      backgroundColor: scheme.surface,
-      // The gradient fills the whole screen (behind the app bar and down to
-      // the bottom edge) — no empty strip where the tabs would be.
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppPalette.brand.withValues(alpha: 0.35), scheme.surface],
-          ),
+          title: const Text('در حال پخش'),
+          actions: [
+            IconButton(
+              tooltip: 'اکولایزر',
+              icon: const Icon(Icons.equalizer_rounded),
+              onPressed: () => showEqualizerSheet(context, ref),
+            ),
+          ],
         ),
-        child: SizedBox.expand(
-          child: SafeArea(
-            child: track == null
-                ? const Center(child: Text('آهنگی در حال پخش نیست.'))
-                : LayoutBuilder(
-                    builder: (context, constraints) {
-                      // Fits both width and height (short phones too).
-                      final coverSize = [
-                        constraints.maxWidth - Space.s48 * 2,
-                        constraints.maxHeight * 0.45,
-                        380.0,
-                      ].reduce((a, b) => a < b ? a : b).clamp(140.0, 380.0);
-                      return SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.s24,
-                        ),
-                        child: ConstrainedBox(
-                          // At least the screen's height, so the content
-                          // spreads out: cover up top, controls near the
-                          // bottom. Scrolls only if it doesn't fit.
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
+        extendBodyBehindAppBar: true,
+        backgroundColor: scheme.surface,
+        // The gradient fills the whole screen (behind the app bar and down to
+        // the bottom edge) — no empty strip where the tabs would be.
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppPalette.brand.withValues(alpha: 0.35),
+                scheme.surface,
+              ],
+            ),
+          ),
+          child: SizedBox.expand(
+            child: SafeArea(
+              child: track == null
+                  ? const Center(child: Text('آهنگی در حال پخش نیست.'))
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Fits both width and height (short phones too).
+                        final coverSize = [
+                          constraints.maxWidth - Space.s48 * 2,
+                          constraints.maxHeight * 0.45,
+                          380.0,
+                        ].reduce((a, b) => a < b ? a : b).clamp(140.0, 380.0);
+                        return SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Space.s24,
                           ),
-                          child: IntrinsicHeight(
-                            child: Column(
-                              children: [
-                                const Spacer(),
-                                Material(
-                                  elevation: 12,
-                                  shadowColor: Colors.black54,
-                                  borderRadius: BorderRadius.circular(Radii.xl),
-                                  child: CoverImage(
-                                    url: track.coverUrl,
-                                    seed: track.id,
-                                    size: coverSize,
-                                    radius: Radii.xl,
+                          child: ConstrainedBox(
+                            // At least the screen's height, so the content
+                            // spreads out: cover up top, controls near the
+                            // bottom. Scrolls only if it doesn't fit.
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: IntrinsicHeight(
+                              child: Column(
+                                children: [
+                                  const Spacer(),
+                                  Material(
+                                    elevation: 12,
+                                    shadowColor: Colors.black54,
+                                    borderRadius: BorderRadius.circular(
+                                      Radii.xl,
+                                    ),
+                                    child: CoverImage(
+                                      url: track.coverUrl,
+                                      seed: track.id,
+                                      size: coverSize,
+                                      radius: Radii.xl,
+                                    ),
                                   ),
-                                ),
-                                const Spacer(),
-                                _TitleRow(track: track),
-                                const SizedBox(height: Space.s16),
-                                const _SeekBar(),
-                                const SizedBox(height: Space.s8),
-                                _Controls(now: now),
-                                const Spacer(),
-                              ],
+                                  const Spacer(),
+                                  _TitleRow(track: track),
+                                  const SizedBox(height: Space.s16),
+                                  const _SeekBar(),
+                                  const SizedBox(height: Space.s8),
+                                  _Controls(now: now),
+                                  const Spacer(),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
+            ),
           ),
         ),
       ),
@@ -298,6 +307,101 @@ class _Controls extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lets the user drag [child] down to close it: it follows the finger, and
+/// on release closes if dragged far enough (or flicked down), otherwise
+/// springs back. When the content scrolls (small screens), pulling down at
+/// its top does the same.
+class SwipeDownToClose extends StatefulWidget {
+  const SwipeDownToClose({
+    super.key,
+    required this.onClose,
+    required this.child,
+  });
+
+  final VoidCallback onClose;
+  final Widget child;
+
+  /// Fraction of the screen height to drag, or…
+  static const closeFraction = 0.2;
+
+  /// …flick speed (px/s) that closes on release.
+  static const closeVelocity = 700.0;
+
+  @override
+  State<SwipeDownToClose> createState() => _SwipeDownToCloseState();
+}
+
+class _SwipeDownToCloseState extends State<SwipeDownToClose>
+    with SingleTickerProviderStateMixin {
+  double _offset = 0;
+  bool _closing = false;
+  late final AnimationController _settle =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 200),
+      )..addListener(
+        () => setState(() => _offset = _settleTween.evaluate(_settle)),
+      );
+  Tween<double> _settleTween = Tween(begin: 0, end: 0);
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    super.dispose();
+  }
+
+  void _drag(double dy) {
+    if (_closing) return;
+    _settle.stop();
+    setState(() => _offset = (_offset + dy).clamp(0.0, double.infinity));
+  }
+
+  void _release(double velocity) {
+    if (_closing || _offset == 0) return;
+    final height = MediaQuery.sizeOf(context).height;
+    if (_offset > height * SwipeDownToClose.closeFraction ||
+        velocity > SwipeDownToClose.closeVelocity) {
+      _closing = true;
+      widget.onClose();
+    } else {
+      // Not far enough: spring back up.
+      _settleTween = Tween(begin: _offset, end: 0);
+      _settle.forward(from: 0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      // Scrollable content: pulling past its top drags the screen.
+      onNotification: (n) {
+        if (n is OverscrollNotification &&
+            n.dragDetails != null &&
+            n.overscroll < 0) {
+          _drag(-n.overscroll);
+        } else if (n is ScrollUpdateNotification &&
+            n.dragDetails != null &&
+            _offset > 0) {
+          // Pushing back up while dragged down.
+          _drag(-(n.scrollDelta ?? 0));
+        } else if (n is ScrollEndNotification) {
+          _release(n.dragDetails?.primaryVelocity ?? 0);
+        }
+        return false;
+      },
+      child: GestureDetector(
+        // Content that doesn't scroll: a plain vertical drag.
+        onVerticalDragUpdate: (d) => _drag(d.delta.dy),
+        onVerticalDragEnd: (d) => _release(d.primaryVelocity ?? 0),
+        child: Transform.translate(
+          offset: Offset(0, _offset),
+          child: widget.child,
         ),
       ),
     );
