@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/app_message.dart';
 import '../../shared/widgets/status_views.dart';
 import '../../shared/widgets/track_tile.dart';
+import '../player/mini_player.dart';
 import 'track_actions.dart';
 import 'track_row_actions.dart';
 import 'track_list_controller.dart';
@@ -51,6 +52,7 @@ class PagedTrackList extends ConsumerWidget {
     final provider = trackListProvider(query);
     final async = ref.watch(provider);
     final controller = ref.read(provider.notifier);
+    final currentId = ref.watch(currentTrackIdProvider);
 
     // A failed pull-to-refresh keeps the old list; just say what happened.
     ref.listen(provider, (_, next) {
@@ -99,6 +101,7 @@ class PagedTrackList extends ConsumerWidget {
                   }
                   return TrackTile(
                     track: state.items[i],
+                    isCurrent: state.items[i].id == currentId,
                     trailing: TrackRowActions(track: state.items[i]),
                     onTap: () => playTrack(
                       context,

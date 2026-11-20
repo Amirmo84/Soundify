@@ -10,6 +10,7 @@ import '../../shared/widgets/app_message.dart';
 import '../../shared/widgets/status_views.dart';
 import '../../shared/widgets/track_tile.dart';
 import '../favorites/favorite_button.dart';
+import '../player/mini_player.dart';
 import '../tracks/track_actions.dart';
 import 'playlist_widgets.dart';
 import 'playlists_controller.dart';
@@ -71,6 +72,7 @@ class PlaylistScreen extends ConsumerWidget {
     final detail = ref.watch(playlistDetailProvider(playlistId));
     final controller = ref.read(playlistDetailProvider(playlistId).notifier);
     final playlist = detail.value;
+    final currentId = ref.watch(currentTrackIdProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -129,6 +131,7 @@ class PlaylistScreen extends ConsumerWidget {
                       onDismissed: (_) => _remove(context, ref, track),
                       child: TrackTile(
                         track: track,
+                        isCurrent: track.id == currentId,
                         onTap: () =>
                             playTrack(context, ref, queue: tracks, index: i),
                         trailing: Row(

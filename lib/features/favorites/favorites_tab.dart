@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/digits.dart';
 import '../../shared/widgets/status_views.dart';
 import '../../shared/widgets/track_tile.dart';
+import '../player/mini_player.dart';
 import '../tracks/track_actions.dart';
 import '../tracks/track_row_actions.dart';
 import 'favorites_controller.dart';
@@ -18,6 +19,7 @@ class FavoritesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final favorites = ref.watch(favoritesProvider);
     final controller = ref.read(favoritesProvider.notifier);
+    final currentId = ref.watch(currentTrackIdProvider);
 
     final Widget body;
     if (favorites.value case final tracks?) {
@@ -54,6 +56,7 @@ class FavoritesTab extends ConsumerWidget {
                 return TrackTile(
                   key: ValueKey(track.id),
                   track: track,
+                  isCurrent: track.id == currentId,
                   onTap: () =>
                       playTrack(context, ref, queue: tracks, index: i - 1),
                   trailing:

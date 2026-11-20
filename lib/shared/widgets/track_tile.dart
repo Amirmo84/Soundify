@@ -45,14 +45,29 @@ class TrackTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    track.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: isCurrent ? scheme.primary : null,
-                    ),
+                  Row(
+                    children: [
+                      if (isCurrent) ...[
+                        Icon(
+                          Icons.graphic_eq_rounded,
+                          size: 16,
+                          color: scheme.primary,
+                          semanticLabel: 'در حال پخش',
+                        ),
+                        const SizedBox(width: Space.s4),
+                      ],
+                      Expanded(
+                        child: Text(
+                          track.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: isCurrent ? scheme.primary : null,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if (subtitle.isNotEmpty) ...[
                     const SizedBox(height: 2),
