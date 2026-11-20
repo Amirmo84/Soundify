@@ -105,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.resetRequests, ['a@b.co']);
     expect(find.text('تعیین رمز عبور جدید'), findsOneWidget);
-    expect(find.text('ارسال مجدد کد تا 1:00'), findsOneWidget);
+    expect(find.text('ارسال مجدد کد تا ۱:۰۰'), findsOneWidget);
 
     // Mismatched repeat is caught locally.
     final fields = find.byType(TextFormField);

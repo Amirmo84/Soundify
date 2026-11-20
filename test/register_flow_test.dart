@@ -66,7 +66,7 @@ void main() {
     expect(find.byType(OtpScreen), findsOneWidget);
     expect(find.text('تأیید ایمیل'), findsOneWidget);
     expect(find.text('n@b.co'), findsOneWidget);
-    expect(find.text('ارسال مجدد کد تا 1:00'), findsOneWidget);
+    expect(find.text('ارسال مجدد کد تا ۱:۰۰'), findsOneWidget);
     expect(repo.otpRequests, isEmpty);
 
     await tester.enterText(find.byType(TextFormField), '123456');

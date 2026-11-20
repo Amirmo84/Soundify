@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/utils/countdown.dart';
+import '../../core/utils/digits.dart';
 import '../../data/models/otp_request_result.dart';
 
 /// State shared by the "we email you a code" flows (OTP login, email
@@ -28,12 +29,8 @@ class EmailCodeState {
   bool get isBusy => isSending || isSubmitting;
   bool get canResend => codeSent && resendSecondsLeft == 0 && !isBusy;
 
-  /// "0:42" — for the resend countdown label.
-  String get resendLabel {
-    final m = resendSecondsLeft ~/ 60;
-    final s = (resendSecondsLeft % 60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
+  /// "۰:۴۲" (Persian digits) — for the resend countdown label.
+  String get resendLabel => formatDuration(Duration(seconds: resendSecondsLeft));
 
   EmailCodeState copyWith({
     String? email,

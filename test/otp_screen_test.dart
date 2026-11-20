@@ -42,9 +42,9 @@ void main() {
 
     // Step 2: code + countdown.
     expect(find.text('کد تأیید را وارد کنید'), findsOneWidget);
-    expect(find.text('ارسال مجدد کد تا 1:00'), findsOneWidget);
+    expect(find.text('ارسال مجدد کد تا ۱:۰۰'), findsOneWidget);
     await tester.pump(const Duration(seconds: 15));
-    expect(find.text('ارسال مجدد کد تا 0:45'), findsOneWidget);
+    expect(find.text('ارسال مجدد کد تا ۰:۴۵'), findsOneWidget);
 
     // Wrong code → error, still on the code step.
     await tester.enterText(find.byType(TextFormField), '000000');

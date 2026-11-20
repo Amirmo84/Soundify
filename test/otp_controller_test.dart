@@ -46,7 +46,7 @@ void main() {
 
       async.elapse(const Duration(seconds: 59));
       expect(state().resendSecondsLeft, 1);
-      expect(state().resendLabel, '0:01');
+      expect(state().resendLabel, '۰:۰۱');
 
       async.elapse(const Duration(seconds: 1));
       expect(state().resendSecondsLeft, 0);
