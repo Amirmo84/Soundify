@@ -33,21 +33,30 @@ void main() {
           Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = s,
         );
 
-    test('parses a plain list of tracks', () {
-      final t = FavoritesRepository.parseFavorites([trackJson('1')]);
-      expect(t.single.id, '1');
-      expect(t.single.isFavorite, isTrue);
-    });
-
-    test('parses paged {results} of {track} wrappers', () {
+    test('parses the real paged response of plain tracks', () {
       final t = FavoritesRepository.parseFavorites({
         'count': 1,
         'next': null,
+        'previous': null,
         'results': [
-          {'id': 99, 'created_at': '2026-01-01', 'track': trackJson('7')},
+          {
+            'id': 'H6D4',
+            'title': 'Song',
+            'artist': 'Ebi',
+            'album': 'A',
+            'cover_url': '',
+            'duration': 200,
+            'stream_url': '',
+          },
         ],
       });
-      expect(t.single.id, '7');
+      expect(t.single.id, 'H6D4');
+      expect(t.single.isFavorite, isTrue, reason: 'no is_favorite in items');
+    });
+
+    test('unexpected body → empty list', () {
+      expect(FavoritesRepository.parseFavorites(null), isEmpty);
+      expect(FavoritesRepository.parseFavorites('x'), isEmpty);
     });
 
     test('list() follows pages', () async {

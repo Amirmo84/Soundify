@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/network/dio_client.dart';
+import '../models/paged.dart';
 import '../models/track.dart';
 
 final favoritesRepositoryProvider = Provider<FavoritesRepository>(
@@ -24,7 +25,6 @@ class FavoritesRepository {
     final tracks = <Track>[];
     for (var page = 1; page <= _maxPages; page++) {
       final data = await _get('/favorites/', {'page': page, 'page_size': 50});
-      if (page == 1) _debugShape(data);
       tracks.addAll(parseFavorites(data));
       final hasNext = data is Map && data['next'] != null;
       if (!hasNext) break;
@@ -62,35 +62,15 @@ class FavoritesRepository {
     }
   }
 
-  /// The list response isn't documented. Accepts a plain list or a paged
-  /// `{results: [...]}`, whose items are tracks or `{track: {...}}` wrappers.
+  /// Confirmed response: `{count, next, previous, results: [track, …]}`,
+  /// where each item is a plain track (without `is_favorite` — they're all
+  /// liked).
   @visibleForTesting
   static List<Track> parseFavorites(Object? data) {
-    final items = data is List
-        ? data
-        : (data is Map ? (data['results'] ?? data['favorites']) : null);
-    if (items is! List) return const [];
-    return [
-      for (final item in items)
-        if (item is Map<String, dynamic>)
-          Track.fromJson(
-            item['track'] is Map<String, dynamic>
-                ? item['track'] as Map<String, dynamic>
-                : item,
-          ).copyWith(isFavorite: true),
-    ];
-  }
-
-  /// Debug builds: log the field names (not values) of the undocumented
-  /// list response, to confirm its shape on a real device.
-  static void _debugShape(Object? data) {
-    if (!kDebugMode) return;
-    String shape(Object? v) => switch (v) {
-          Map() =>
-            '{${v.entries.map((e) => '${e.key}: ${shape(e.value)}').join(', ')}}',
-          List() => v.isEmpty ? '[]' : '[${shape(v.first)}, …]',
-          _ => v.runtimeType.toString(),
-        };
-    debugPrint('[favorites] list response shape: ${shape(data)}');
+    if (data is! Map) return const [];
+    return Paged.fromJson(
+      Map<String, dynamic>.from(data),
+      (json) => Track.fromJson(json).copyWith(isFavorite: true),
+    ).items;
   }
 }

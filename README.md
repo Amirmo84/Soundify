@@ -289,6 +289,9 @@ confirmed against the live server:
 | `POST /auth/password/reset/confirm/` | `email`, the code, `new_password` | 200 on success (the code is sent as both `code` and `verification_code`; which key the server reads isn't confirmed yet) |
 | `POST /auth/token/refresh/` | `refresh` | `{access, refresh?}` |
 | `GET /users/me/` | Bearer token | user object |
+| `GET /favorites/` | Bearer token | `{count, next, previous, results: [track…]}` (tracks without `is_favorite`) |
+| `POST /favorites/` | `track_id` | 201 (409 if already liked) |
+| `DELETE /favorites/:trackId/` | Bearer token | 204 |
 
 - All paths end with a trailing `/`.
 - Lists use `{count, next, previous, results}`; errors use
@@ -325,7 +328,7 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `catalog_state_test.dart` | paging to the end, no duplicates, load-more error + retry, refresh, stale pages dropped, search debounce + cancellation, artist ranking |
 | `catalog_widgets_test.dart` | track row, cover placeholder, empty / error / loading views, load-more footer |
 | `catalog_screens_test.dart` | home sections, infinite scroll, error → retry, artist page, search (debounce, short input, no results, clear) |
-| `favorites_test.dart` | list parsing (plain / paged / wrapped), 409 & 404 as success, optimistic like/unlike, rollback on error, double tap, ♡ on home → favorites tab, undo |
+| `favorites_test.dart` | real list response parsing, 409 & 404 as success, optimistic like/unlike, rollback on error, double tap, ♡ on home → favorites tab, undo |
 | `app_message_test.dart` | success / error / info message colours and icons, light & dark |
 
 ---
