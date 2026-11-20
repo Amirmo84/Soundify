@@ -42,54 +42,70 @@ class PlayerScreen extends ConsumerWidget {
         ],
       ),
       extendBodyBehindAppBar: true,
-      body: Container(
+      backgroundColor: scheme.surface,
+      // The gradient fills the whole screen (behind the app bar and down to
+      // the bottom edge) — no empty strip where the tabs would be.
+      body: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              AppPalette.brand.withValues(alpha: 0.35),
-              scheme.surface,
-            ],
+            colors: [AppPalette.brand.withValues(alpha: 0.35), scheme.surface],
           ),
         ),
-        child: SafeArea(
-          child: track == null
-              ? const Center(child: Text('آهنگی در حال پخش نیست.'))
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final coverSize = (constraints.maxWidth - Space.s48 * 2)
-                        .clamp(160.0, 380.0);
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.s24,
-                      ),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: Space.s24),
-                          Material(
-                            elevation: 12,
-                            shadowColor: Colors.black54,
-                            borderRadius: BorderRadius.circular(Radii.xl),
-                            child: CoverImage(
-                              url: track.coverUrl,
-                              seed: track.id,
-                              size: coverSize,
-                              radius: Radii.xl,
+        child: SizedBox.expand(
+          child: SafeArea(
+            child: track == null
+                ? const Center(child: Text('آهنگی در حال پخش نیست.'))
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      // Fits both width and height (short phones too).
+                      final coverSize = [
+                        constraints.maxWidth - Space.s48 * 2,
+                        constraints.maxHeight * 0.45,
+                        380.0,
+                      ].reduce((a, b) => a < b ? a : b).clamp(140.0, 380.0);
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.s24,
+                        ),
+                        child: ConstrainedBox(
+                          // At least the screen's height, so the content
+                          // spreads out: cover up top, controls near the
+                          // bottom. Scrolls only if it doesn't fit.
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: IntrinsicHeight(
+                            child: Column(
+                              children: [
+                                const Spacer(),
+                                Material(
+                                  elevation: 12,
+                                  shadowColor: Colors.black54,
+                                  borderRadius: BorderRadius.circular(Radii.xl),
+                                  child: CoverImage(
+                                    url: track.coverUrl,
+                                    seed: track.id,
+                                    size: coverSize,
+                                    radius: Radii.xl,
+                                  ),
+                                ),
+                                const Spacer(),
+                                _TitleRow(track: track),
+                                const SizedBox(height: Space.s16),
+                                const _SeekBar(),
+                                const SizedBox(height: Space.s8),
+                                _Controls(now: now),
+                                const Spacer(),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: Space.s32),
-                          _TitleRow(track: track),
-                          const SizedBox(height: Space.s16),
-                          const _SeekBar(),
-                          const SizedBox(height: Space.s8),
-                          _Controls(now: now),
-                          const SizedBox(height: Space.s24),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
         ),
       ),
     );
@@ -114,13 +130,16 @@ class _TitleRow extends ConsumerWidget {
                 track.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                style: text.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
-                [track.artist, track.album]
-                    .where((s) => s.isNotEmpty)
-                    .join(' · '),
+                [
+                  track.artist,
+                  track.album,
+                ].where((s) => s.isNotEmpty).join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: text.bodyLarge?.copyWith(
@@ -160,13 +179,15 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
     final pos = ref.watch(playerPositionProvider).value ?? const PositionData();
     final totalMs = pos.duration.inMilliseconds.toDouble();
     final max = totalMs > 0 ? totalMs : 1.0;
-    final value = (_dragMs ?? pos.position.inMilliseconds.toDouble())
-        .clamp(0.0, max);
+    final value = (_dragMs ?? pos.position.inMilliseconds.toDouble()).clamp(
+      0.0,
+      max,
+    );
     final buffered = pos.buffered.inMilliseconds.toDouble().clamp(0.0, max);
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        );
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -218,59 +239,66 @@ class _Controls extends ConsumerWidget {
 
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            tooltip: now.shuffle ? 'پخش تصادفی: روشن' : 'پخش تصادفی: خاموش',
-            onPressed: player.toggleShuffle,
-            icon: Icon(Icons.shuffle_rounded, color: active(now.shuffle)),
+      // On very narrow screens the buttons shrink instead of overflowing.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: 320,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                tooltip: now.shuffle ? 'پخش تصادفی: روشن' : 'پخش تصادفی: خاموش',
+                onPressed: player.toggleShuffle,
+                icon: Icon(Icons.shuffle_rounded, color: active(now.shuffle)),
+              ),
+              IconButton(
+                tooltip: 'آهنگ قبلی',
+                iconSize: 40,
+                onPressed: player.previous,
+                icon: const Icon(Icons.skip_previous_rounded),
+              ),
+              SizedBox.square(
+                dimension: 72,
+                child: now.loading
+                    ? const Padding(
+                        padding: EdgeInsets.all(Space.s20),
+                        child: CircularProgressIndicator(strokeWidth: 3),
+                      )
+                    : IconButton.filled(
+                        tooltip: now.playing ? 'توقف' : 'پخش',
+                        iconSize: 44,
+                        onPressed: player.togglePlay,
+                        icon: Icon(
+                          now.playing
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                      ),
+              ),
+              IconButton(
+                tooltip: 'آهنگ بعدی',
+                iconSize: 40,
+                onPressed: now.hasNext ? player.next : null,
+                icon: const Icon(Icons.skip_next_rounded),
+              ),
+              IconButton(
+                tooltip: switch (now.repeat) {
+                  PlayerRepeat.off => 'تکرار: خاموش',
+                  PlayerRepeat.all => 'تکرار: همه',
+                  PlayerRepeat.one => 'تکرار: همین آهنگ',
+                },
+                onPressed: player.cycleRepeat,
+                icon: Icon(
+                  now.repeat == PlayerRepeat.one
+                      ? Icons.repeat_one_rounded
+                      : Icons.repeat_rounded,
+                  color: active(now.repeat != PlayerRepeat.off),
+                ),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: 'آهنگ قبلی',
-            iconSize: 40,
-            onPressed: player.previous,
-            icon: const Icon(Icons.skip_previous_rounded),
-          ),
-          SizedBox.square(
-            dimension: 72,
-            child: now.loading
-                ? const Padding(
-                    padding: EdgeInsets.all(Space.s20),
-                    child: CircularProgressIndicator(strokeWidth: 3),
-                  )
-                : IconButton.filled(
-                    tooltip: now.playing ? 'توقف' : 'پخش',
-                    iconSize: 44,
-                    onPressed: player.togglePlay,
-                    icon: Icon(
-                      now.playing
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                    ),
-                  ),
-          ),
-          IconButton(
-            tooltip: 'آهنگ بعدی',
-            iconSize: 40,
-            onPressed: now.hasNext ? player.next : null,
-            icon: const Icon(Icons.skip_next_rounded),
-          ),
-          IconButton(
-            tooltip: switch (now.repeat) {
-              PlayerRepeat.off => 'تکرار: خاموش',
-              PlayerRepeat.all => 'تکرار: همه',
-              PlayerRepeat.one => 'تکرار: همین آهنگ',
-            },
-            onPressed: player.cycleRepeat,
-            icon: Icon(
-              now.repeat == PlayerRepeat.one
-                  ? Icons.repeat_one_rounded
-                  : Icons.repeat_rounded,
-              color: active(now.repeat != PlayerRepeat.off),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
