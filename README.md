@@ -7,8 +7,8 @@ It talks to the course API at `https://soundify.easyfound.ir/api/v1`
 The UI is **Persian, right-to-left**, with **light and dark** themes.
 
 > **Status:** authentication & security, navigation (splash, onboarding,
-> tabs), profile, and the **catalog (home, artist pages, live search)** are
-> complete. Playlists / favorites (library tab) and the audio player are
+> tabs), profile, the catalog (home, artist pages, live search) and
+> **favorites** are complete. Playlists (library tab) and the audio player are
 > next; tapping a track says playback is coming.
 
 ---
@@ -218,7 +218,20 @@ Checks run once per launch (`safe_device`) and are shown to the user:
 - **Covers** are cached on disk; if they can't load (Google's image servers
   may be blocked), a gradient placeholder is shown instead.
 
-### 2.10 Developer aids (debug builds only)
+### 2.10 Favorites
+
+- **♡ on every track row** (home, artist page, search, favorites). Liking /
+  unliking is **optimistic**: the heart flips instantly and the server is
+  updated right away (`POST /favorites/` · `DELETE /favorites/:id/`); if the
+  request fails, it flips back and an error is shown. Double taps while a
+  request is running are ignored; "already liked" (409) / "already removed"
+  (404) count as success.
+- **Library → علاقه‌مندی‌ها:** the liked tracks, newest first, with a count,
+  pull-to-refresh, empty / error views. Unliking there removes the row and
+  offers **بازگرداندن** (undo).
+- Favorites load when the user signs in and are cleared on sign-out.
+
+### 2.11 Developer aids (debug builds only)
 
 - One-line request log: `[dio] 200 POST /auth/login/ (312 ms)` —
   never logs headers or bodies (no tokens/passwords in logs).
@@ -248,6 +261,7 @@ core/storage, core/security             ← secure storage, prefs, biometrics, d
 | `TracksRepository` | `/tracks/featured/`, `/tracks/` (page, `q` search, `artist`), with request cancellation. |
 | `trackListProvider(TrackQuery)` | One paged list per query (all / search / artist): infinite scroll, refresh, load-more errors; auto-disposed, cancelling its request. |
 | `searchQueryProvider` | The debounced search text. |
+| `favoritesProvider`, `isFavoriteProvider(track)` | The user's liked tracks (reloaded on sign-in/out) and per-track liked state; optimistic `toggle` with rollback. |
 | `authControllerProvider` | App-wide session state (`signedIn(user)` / `signedOut`); login, OTP verify, reset, register, logout, session restore. |
 | `EmailCodeController` | Shared base for "email a code → countdown → submit" flows; `OtpController` and `PasswordResetController` extend it. |
 | `biometricEnabledProvider`, `appLockProvider` | Biometric setting and startup lock. |
@@ -292,7 +306,7 @@ endpoint, so it will sign in directly if the server is changed.
 
 ## 5. Tests
 
-`flutter test` — **113 tests**, no network or device needed (fake server,
+`flutter test` — **129 tests**, no network or device needed (fake server,
 in-memory storage, fake biometric sensor and fake security checker in
 `test/helpers/fakes.dart`).
 
@@ -311,6 +325,7 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `catalog_state_test.dart` | paging to the end, no duplicates, load-more error + retry, refresh, stale pages dropped, search debounce + cancellation, artist ranking |
 | `catalog_widgets_test.dart` | track row, cover placeholder, empty / error / loading views, load-more footer |
 | `catalog_screens_test.dart` | home sections, infinite scroll, error → retry, artist page, search (debounce, short input, no results, clear) |
+| `favorites_test.dart` | list parsing (plain / paged / wrapped), 409 & 404 as success, optimistic like/unlike, rollback on error, double tap, ♡ on home → favorites tab, undo |
 | `app_message_test.dart` | success / error / info message colours and icons, light & dark |
 
 ---
@@ -355,7 +370,7 @@ lib/
     utils/                      countdown timer, Persian→ASCII digits
   data/
     models/                     Track, Paged, AuthTokens, User, auth results
-    repositories/               AuthRepository, TracksRepository
+    repositories/               Auth, Tracks, Favorites repositories
   features/
     auth/                       login, register, OTP, forgot password,
                                 biometric lock, controllers, validators, widgets
@@ -364,7 +379,8 @@ lib/
     home/                       home tab, featured / artist sections, artist page
     search/                     search tab + debounced query
     tracks/                     paged track list (state + widget), track tap
-    library/                    tab (placeholder until Step 7)
+    favorites/                  favorites state, ♡ button, favorites tab
+    library/                    library tab (playlists: next)
     profile/                    profile & settings
     dev/                        debug-only token-refresh check
   shared/widgets/               logo, cover image, track row, loading/empty/error

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/coming_soon.dart';
+import '../favorites/favorites_tab.dart';
 
-/// Library tab: playlists + favorites (filled in Step 7).
+/// Library tab: playlists (Step 7, next) + favorites.
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
 
@@ -23,10 +24,7 @@ class LibraryScreen extends StatelessWidget {
               icon: Icons.queue_music_rounded,
               message: 'پلی‌لیست‌های شما به‌زودی اینجا نمایش داده می‌شوند.',
             ),
-            ComingSoon(
-              icon: Icons.favorite_border_rounded,
-              message: 'آهنگ‌های مورد علاقه شما به‌زودی اینجا نمایش داده می‌شوند.',
-            ),
+            FavoritesTab(),
           ],
         ),
       ),

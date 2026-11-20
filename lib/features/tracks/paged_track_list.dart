@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/app_message.dart';
 import '../../shared/widgets/status_views.dart';
 import '../../shared/widgets/track_tile.dart';
+import '../favorites/favorite_button.dart';
 import 'track_actions.dart';
 import 'track_list_controller.dart';
 
@@ -98,6 +99,7 @@ class PagedTrackList extends ConsumerWidget {
                   }
                   return TrackTile(
                     track: state.items[i],
+                    trailing: FavoriteButton(track: state.items[i]),
                     onTap: () => playTrack(
                       context,
                       ref,

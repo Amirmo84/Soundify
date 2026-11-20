@@ -16,6 +16,7 @@ import 'package:soundify/data/models/register_result.dart';
 import 'package:soundify/data/models/track.dart';
 import 'package:soundify/data/models/user.dart';
 import 'package:soundify/data/repositories/auth_repository.dart';
+import 'package:soundify/data/repositories/favorites_repository.dart';
 import 'package:soundify/data/repositories/tracks_repository.dart';
 
 /// In-memory token storage (no platform channel in tests).
@@ -199,6 +200,7 @@ class FakeDeviceSecurityService extends DeviceSecurityService {
 Future<List<Override>> appTestOverrides({
   FakeBiometricService? biometric,
   FakeTracksRepository? tracks,
+  FakeFavoritesRepository? favorites,
   DeviceSecurityReport deviceSecurity = FakeDeviceSecurityService.secure,
   Map<String, Object> prefs = const {},
 }) async {
@@ -216,6 +218,8 @@ Future<List<Override>> appTestOverrides({
         .overrideWithValue(FakeDeviceSecurityService(deviceSecurity)),
     tracksRepositoryProvider
         .overrideWithValue(tracks ?? FakeTracksRepository(const [])),
+    favoritesRepositoryProvider
+        .overrideWithValue(favorites ?? FakeFavoritesRepository()),
   ];
 }
 
@@ -294,6 +298,54 @@ class FakeTracksRepository extends TracksRepository {
       totalCount: matches.length,
       hasMore: start + pageSize < matches.length,
     );
+  }
+
+  void _maybeFail() {
+    final error = failNext;
+    if (error != null) {
+      failNext = null;
+      throw error;
+    }
+  }
+}
+
+/// In-memory favorites "server". [failNext] makes the next call throw;
+/// [delay] slows add/remove down.
+class FakeFavoritesRepository extends FavoritesRepository {
+  FakeFavoritesRepository([List<Track> initial = const []])
+      : liked = [...initial],
+        super(Dio());
+
+  final List<Track> liked;
+  final requests = <String>[]; // 'add:id' / 'remove:id'
+  ApiException? failNext;
+  Duration delay = Duration.zero;
+
+  /// Tracks the catalog knows, so `add(id)` can store the full track.
+  final known = <String, Track>{};
+
+  @override
+  Future<List<Track>> list() async {
+    _maybeFail();
+    return [for (final t in liked) t.copyWith(isFavorite: true)];
+  }
+
+  @override
+  Future<void> add(String trackId) async {
+    requests.add('add:$trackId');
+    await Future<void>.delayed(delay);
+    _maybeFail();
+    if (liked.every((t) => t.id != trackId)) {
+      liked.insert(0, known[trackId] ?? fakeTrack(trackId));
+    }
+  }
+
+  @override
+  Future<void> remove(String trackId) async {
+    requests.add('remove:$trackId');
+    await Future<void>.delayed(delay);
+    _maybeFail();
+    liked.removeWhere((t) => t.id == trackId);
   }
 
   void _maybeFail() {
