@@ -52,9 +52,13 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
-            // R8 shrinking/obfuscation (Flutter's default for release, stated explicitly).
+            // R8 code shrinking/obfuscation (Flutter's default for release).
             isMinifyEnabled = true
-            isShrinkResources = true
+            // No resource shrinking: plugins look drawables up by name at
+            // runtime (the notification icon, audio_service's play/pause/
+            // next/previous buttons), which the shrinker can't see — it
+            // deleted them and the media notification lost its buttons.
+            isShrinkResources = false
         }
     }
 }

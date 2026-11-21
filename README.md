@@ -52,10 +52,11 @@ flutter build apk --release --split-per-abi --target-platform android-arm64
 # → build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```
 
-- **R8** code shrinking + resource shrinking are on for release.
-  `res/raw/keep.xml` keeps the notification icon `ic_stat_soundify`: it's
-  only named from Dart, so the shrinker would otherwise delete it and the
-  media notification wouldn't appear.
+- **R8** code shrinking is on for release; **resource shrinking is off** on
+  purpose: the notification icon and `audio_service`'s play/pause/next/
+  previous button icons are looked up by name from Dart, so the shrinker
+  can't see they're used and deletes them (the notification then has no
+  icon or no buttons).
 - **Signing:** `android/key.properties` (gitignored) points at the release
   keystore `android/app/soundify-release.jks` (also gitignored):
   ```properties
