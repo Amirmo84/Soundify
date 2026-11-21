@@ -22,7 +22,8 @@ void main() {
         return (200, {'message': 'ok', 'success': true});
       });
       repo = AuthRepository(
-        Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = server,
+        Dio(BaseOptions(baseUrl: 'https://api.test'))
+          ..httpClientAdapter = server,
       );
     });
 
@@ -40,17 +41,19 @@ void main() {
       });
     });
 
-    test('logout → POST /auth/logout/ {refresh} with the access token',
-        () async {
-      await repo.logout(
-        const AuthTokens(accessToken: 'acc', refreshToken: 'ref'),
-      );
-      final request = server.requests.single;
-      expect(request.method, 'POST');
-      expect(request.path, '/auth/logout/');
-      expect(request.headers['Authorization'], 'Bearer acc');
-      expect(lastBody, {'refresh': 'ref'});
-    });
+    test(
+      'logout → POST /auth/logout/ {refresh} with the access token',
+      () async {
+        await repo.logout(
+          const AuthTokens(accessToken: 'acc', refreshToken: 'ref'),
+        );
+        final request = server.requests.single;
+        expect(request.method, 'POST');
+        expect(request.path, '/auth/logout/');
+        expect(request.headers['Authorization'], 'Bearer acc');
+        expect(lastBody, {'refresh': 'ref'});
+      },
+    );
   });
 
   group('AuthController.logout', () {
@@ -71,15 +74,20 @@ void main() {
     });
     tearDown(() => container.dispose());
 
-    test('clears tokens, signs out, and blacklists the refresh token',
-        () async {
-      await container.read(authControllerProvider.notifier).logout();
-      await Future<void>.delayed(Duration.zero); // background call
+    test(
+      'clears tokens, signs out, and blacklists the refresh token',
+      () async {
+        await container.read(authControllerProvider.notifier).logout();
+        await Future<void>.delayed(Duration.zero); // background call
 
-      expect(storage.tokens, isNull);
-      expect(container.read(authControllerProvider).value!.isSignedIn, isFalse);
-      expect(repo.loggedOut.single.refreshToken, 'ref');
-    });
+        expect(storage.tokens, isNull);
+        expect(
+          container.read(authControllerProvider).value!.isSignedIn,
+          isFalse,
+        );
+        expect(repo.loggedOut.single.refreshToken, 'ref');
+      },
+    );
 
     test('offline: still signed out locally, no error', () async {
       repo.failLogout = true;

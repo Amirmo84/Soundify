@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:soundify/core/network/api_exception.dart';
+import 'package:soundify/core/platform/device_volume.dart';
 import 'package:soundify/core/platform/notification_permission.dart';
 import 'package:soundify/core/security/biometric_service.dart';
 import 'package:soundify/core/security/device_security.dart';
@@ -224,6 +225,7 @@ Future<List<Override>> appTestOverrides({
   FakePlaylistsRepository? playlists,
   FakePlayerEngine? player,
   FakeNotificationPermission? notifications,
+  FakeDeviceVolume? volume,
   DeviceSecurityReport deviceSecurity = FakeDeviceSecurityService.secure,
   Map<String, Object> prefs = const {},
 }) async {
@@ -255,6 +257,7 @@ Future<List<Override>> appTestOverrides({
     notificationPermissionProvider.overrideWithValue(
       notifications ?? FakeNotificationPermission(),
     ),
+    deviceVolumeProvider.overrideWithValue(volume ?? FakeDeviceVolume()),
   ];
 }
 
@@ -539,15 +542,15 @@ class FakePlayerEngine implements PlayerEngine {
   AndroidEqualizer? get equalizer => null;
 
   void emit() => _states.add(
-        EngineState(
-          index: index,
-          playing: playing,
-          shuffle: shuffle,
-          repeat: repeat,
-          hasNext: index != null && index! < queue.length - 1,
-          hasPrevious: index != null && index! > 0,
-        ),
-      );
+    EngineState(
+      index: index,
+      playing: playing,
+      shuffle: shuffle,
+      repeat: repeat,
+      hasNext: index != null && index! < queue.length - 1,
+      hasPrevious: index != null && index! > 0,
+    ),
+  );
 
   /// Simulates the current track ending and the next one starting.
   void finishTrack() {
@@ -652,5 +655,33 @@ class FakeNotificationPermission extends NotificationPermission {
     requests++;
     granted = userAllows;
     return granted;
+  }
+}
+
+/// Media volume in memory. [pressHardwareButton] simulates the phone's
+/// volume keys (a change that doesn't come from the app).
+class FakeDeviceVolume extends DeviceVolume {
+  FakeDeviceVolume([this.level = 0.6]);
+
+  double level;
+  final sets = <double>[];
+  final _changes = StreamController<double>.broadcast();
+
+  @override
+  Stream<double> get changes async* {
+    yield level;
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> set(double value) async {
+    sets.add(value);
+    level = value;
+    _changes.add(value);
+  }
+
+  void pressHardwareButton(double value) {
+    level = value;
+    _changes.add(value);
   }
 }

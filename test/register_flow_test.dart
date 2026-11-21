@@ -12,29 +12,36 @@ import 'package:soundify/features/shell/app_shell.dart';
 import 'helpers/fakes.dart';
 
 void main() {
-  test('register: verification required → no login attempt, not signed in',
-      () async {
-    final repo = FakeAuthRepository();
-    final container = ProviderContainer(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(repo),
-        tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
-      ],
-    );
-    addTearDown(container.dispose);
-    await container.read(authControllerProvider.future);
+  test(
+    'register: verification required → no login attempt, not signed in',
+    () async {
+      final repo = FakeAuthRepository();
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authControllerProvider.future);
 
-    final outcome = await container
-        .read(authControllerProvider.notifier)
-        .register(email: 'n@b.co', username: 'new_user', password: 'passw0rd');
+      final outcome = await container
+          .read(authControllerProvider.notifier)
+          .register(
+            email: 'n@b.co',
+            username: 'new_user',
+            password: 'passw0rd',
+          );
 
-    expect(outcome, RegisterOutcome.verificationRequired);
-    expect(repo.loginCalls, 0);
-    expect(container.read(authControllerProvider).value!.isSignedIn, isFalse);
-  });
+      expect(outcome, RegisterOutcome.verificationRequired);
+      expect(repo.loginCalls, 0);
+      expect(container.read(authControllerProvider).value!.isSignedIn, isFalse);
+    },
+  );
 
-  testWidgets('sign up → code screen (no second send) → verified & signed in',
-      (tester) async {
+  testWidgets('sign up → code screen (no second send) → verified & signed in', (
+    tester,
+  ) async {
     final repo = FakeAuthRepository();
     final storage = MemoryTokenStorage();
     await tester.pumpWidget(
@@ -77,8 +84,9 @@ void main() {
     expect(find.byType(AppShell), findsOneWidget);
   });
 
-  testWidgets('login with unverified account offers to send a code',
-      (tester) async {
+  testWidgets('login with unverified account offers to send a code', (
+    tester,
+  ) async {
     final repo = FakeAuthRepository();
     await repo.register(email: 'n@b.co', username: 'n', password: 'passw0rd');
     await tester.pumpWidget(

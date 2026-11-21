@@ -62,21 +62,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('rooted device → red banner on the login screen',
-      (tester) async {
+  testWidgets('rooted device → red banner on the login screen', (tester) async {
     await pumpApp(tester, const DeviceSecurityReport(rooted: true));
-    expect(
-      find.textContaining('این دستگاه روت شده است'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('این دستگاه روت شده است'), findsOneWidget);
   });
 
   testWidgets('emulator → banner names the emulator', (tester) async {
     await pumpApp(tester, const DeviceSecurityReport(emulator: true));
-    expect(
-      find.textContaining('شبیه‌ساز'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('شبیه‌ساز'), findsOneWidget);
   });
 
   testWidgets('secure device or warnings only → no banner', (tester) async {
@@ -92,8 +85,7 @@ void main() {
     expect(find.byIcon(Icons.gpp_bad_outlined), findsNothing);
   });
 
-  testWidgets('status card lists each check (developer phone)',
-      (tester) async {
+  testWidgets('status card lists each check (developer phone)', (tester) async {
     await pumpApp(
       tester,
       const DeviceSecurityReport(

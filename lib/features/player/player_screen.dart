@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/platform/device_volume.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/digits.dart';
 import '../../data/models/track.dart';
@@ -14,7 +15,7 @@ import 'player_engine.dart';
 
 /// Full-screen player: big cover, title / artist, ♡, add to playlist, seek
 /// bar with elapsed / total time, previous · play/pause · next, shuffle,
-/// repeat and the equalizer. Opened from the mini player; closed with the ⌄
+/// repeat, volume and the equalizer. Opened from the mini player; closed with the ⌄
 /// button, the back gesture, or by swiping it down.
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key});
@@ -105,6 +106,8 @@ class PlayerScreen extends ConsumerWidget {
                                   const _SeekBar(),
                                   const SizedBox(height: Space.s8),
                                   _Controls(now: now),
+                                  const SizedBox(height: Space.s8),
+                                  const _VolumeBar(),
                                   const Spacer(),
                                 ],
                               ),
@@ -203,6 +206,7 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
       child: Column(
         children: [
           Slider(
+            key: const Key('seekSlider'),
             min: 0,
             max: max,
             value: value,
@@ -226,6 +230,78 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
                 ),
                 Text(formatDuration(pos.duration), style: style),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 🔈 ──●── 🔊  The phone's media volume: follows the hardware buttons, and
+/// changes live while dragging. Tapping the speaker mutes / restores.
+class _VolumeBar extends ConsumerStatefulWidget {
+  const _VolumeBar();
+
+  @override
+  ConsumerState<_VolumeBar> createState() => _VolumeBarState();
+}
+
+class _VolumeBarState extends ConsumerState<_VolumeBar> {
+  /// Level under the finger while dragging (so the thumb doesn't jump back
+  /// to the phone's rounded steps mid-drag).
+  double? _drag;
+
+  /// Level to restore when un-muting.
+  double _beforeMute = 0.5;
+
+  DeviceVolume get _volume => ref.read(deviceVolumeProvider);
+
+  void _toggleMute(double current) {
+    if (current > 0) {
+      _beforeMute = current;
+      _volume.set(0);
+    } else {
+      _volume.set(_beforeMute);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final level = ref.watch(mediaVolumeProvider).value;
+    final value = (_drag ?? level ?? 0).clamp(0.0, 1.0);
+    final muted = value == 0;
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: muted ? 'صدادار کردن' : 'بی‌صدا کردن',
+            onPressed: level == null ? null : () => _toggleMute(value),
+            icon: Icon(
+              muted
+                  ? Icons.volume_off_rounded
+                  : value < 0.5
+                  ? Icons.volume_down_rounded
+                  : Icons.volume_up_rounded,
+              color: color,
+            ),
+          ),
+          Expanded(
+            child: Slider(
+              key: const Key('volumeSlider'),
+              value: value,
+              semanticFormatterCallback: (v) =>
+                  'میزان صدا ${toPersianDigits('${(v * 100).round()}')}٪',
+              onChanged: level == null
+                  ? null
+                  : (v) {
+                      setState(() => _drag = v);
+                      _volume.set(v);
+                    },
+              onChangeEnd: (_) => setState(() => _drag = null),
             ),
           ),
         ],

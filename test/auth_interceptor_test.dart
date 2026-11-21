@@ -50,7 +50,10 @@ void main() {
 
   setUp(() {
     storage = MemoryTokenStorage()
-      ..tokens = const AuthTokens(accessToken: 'old-access', refreshToken: 'ref');
+      ..tokens = const AuthTokens(
+        accessToken: 'old-access',
+        refreshToken: 'ref',
+      );
     sessionExpiredCalls = 0;
   });
 
@@ -58,16 +61,15 @@ void main() {
     final server = setUpServer(validAccess: 'old-access');
 
     await dio.get<dynamic>('/users/me/');
-    await dio.post<dynamic>('/auth/login/', data: {'email': 'a'}).catchError(
-      (_) => Response<dynamic>(requestOptions: RequestOptions()),
-    );
+    await dio
+        .post<dynamic>('/auth/login/', data: {'email': 'a'})
+        .catchError((_) => Response<dynamic>(requestOptions: RequestOptions()));
 
     expect(server.requests[0].headers['Authorization'], 'Bearer old-access');
     expect(server.requests[1].headers['Authorization'], isNull);
   });
 
-  test('401 → refresh with {refresh} → retry succeeds, tokens saved',
-      () async {
+  test('401 → refresh with {refresh} → retry succeeds, tokens saved', () async {
     Object? refreshBody;
     final server = FakeServer((o, body) async {
       if (o.path == refreshPath) {
@@ -123,23 +125,27 @@ void main() {
     expect(sessionExpiredCalls, 0);
   });
 
-  test('refresh rejected → tokens cleared, session expired, error passed on',
-      () async {
-    setUpServer(refreshStatus: 401, refreshJson: unauthorized);
+  test(
+    'refresh rejected → tokens cleared, session expired, error passed on',
+    () async {
+      setUpServer(refreshStatus: 401, refreshJson: unauthorized);
 
-    await expectLater(
-      dio.get<dynamic>('/users/me/'),
-      throwsA(
-        isA<DioException>()
-            .having((e) => e.response?.statusCode, 'status', 401),
-      ),
-    );
-    expect(storage.tokens, isNull);
-    expect(sessionExpiredCalls, 1);
-  });
+      await expectLater(
+        dio.get<dynamic>('/users/me/'),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.response?.statusCode,
+            'status',
+            401,
+          ),
+        ),
+      );
+      expect(storage.tokens, isNull);
+      expect(sessionExpiredCalls, 1);
+    },
+  );
 
-  test('no refresh token → session expired without calling refresh',
-      () async {
+  test('no refresh token → session expired without calling refresh', () async {
     storage.tokens = const AuthTokens(accessToken: 'old-access');
     final server = setUpServer();
 

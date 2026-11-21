@@ -17,21 +17,21 @@ import 'helpers/fake_server.dart';
 import 'helpers/fakes.dart';
 
 Map<String, dynamic> trackJson(String id) => {
-      'id': id,
-      'title': 'Song $id',
-      'artist': 'Ebi',
-      'album': 'A',
-      'cover_url': '',
-      'duration': 200,
-      'stream_url': '',
-      'is_favorite': false,
-    };
+  'id': id,
+  'title': 'Song $id',
+  'artist': 'Ebi',
+  'album': 'A',
+  'cover_url': '',
+  'duration': 200,
+  'stream_url': '',
+  'is_favorite': false,
+};
 
 void main() {
   group('FavoritesRepository', () {
     FavoritesRepository repoFor(FakeServer s) => FavoritesRepository(
-          Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = s,
-        );
+      Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = s,
+    );
 
     test('parses the real paged response of plain tracks', () {
       final t = FavoritesRepository.parseFavorites({
@@ -79,7 +79,12 @@ void main() {
       Object? body;
       final server = FakeServer((o, b) async {
         body = b;
-        return (409, {'error': {'code': 'conflict', 'message': 'x'}});
+        return (
+          409,
+          {
+            'error': {'code': 'conflict', 'message': 'x'},
+          },
+        );
       });
       await repoFor(server).add('42');
       expect(server.requests.single.method, 'POST');
@@ -87,20 +92,19 @@ void main() {
       expect(body, {'track_id': '42'});
     });
 
-    test('remove → DELETE /favorites/:id/; 404 (already gone) is fine',
-        () async {
-      final server = FakeServer((o, _) async => (404, {'error': {}}));
-      await repoFor(server).remove('42');
-      expect(server.requests.single.method, 'DELETE');
-      expect(server.requests.single.path, '/favorites/42/');
-    });
+    test(
+      'remove → DELETE /favorites/:id/; 404 (already gone) is fine',
+      () async {
+        final server = FakeServer((o, _) async => (404, {'error': {}}));
+        await repoFor(server).remove('42');
+        expect(server.requests.single.method, 'DELETE');
+        expect(server.requests.single.path, '/favorites/42/');
+      },
+    );
 
     test('other errors → ApiException', () async {
       final server = FakeServer((o, _) async => (500, {'error': {}}));
-      await expectLater(
-        repoFor(server).add('1'),
-        throwsA(isA<ApiException>()),
-      );
+      await expectLater(repoFor(server).add('1'), throwsA(isA<ApiException>()));
     });
   });
 
@@ -228,9 +232,9 @@ void main() {
     }
 
     Finder heartOf(String title) => find.descendant(
-          of: find.widgetWithText(TrackTile, title),
-          matching: find.byType(FavoriteButton),
-        );
+      of: find.widgetWithText(TrackTile, title),
+      matching: find.byType(FavoriteButton),
+    );
 
     Future<void> openFavorites(WidgetTester tester) async {
       await tester.tap(find.text('کتابخانه'));
@@ -245,8 +249,7 @@ void main() {
       expect(find.text('هنوز آهنگی را لایک نکرده‌اید'), findsOneWidget);
     });
 
-    testWidgets('like on Home → appears in the favorites tab',
-        (tester) async {
+    testWidgets('like on Home → appears in the favorites tab', (tester) async {
       await pumpApp(tester);
 
       await tester.tap(heartOf('Song 2'));
@@ -271,8 +274,9 @@ void main() {
       expect(find.widgetWithText(TrackTile, 'Song 2'), findsOneWidget);
     });
 
-    testWidgets('unlike in the tab removes it; undo brings it back',
-        (tester) async {
+    testWidgets('unlike in the tab removes it; undo brings it back', (
+      tester,
+    ) async {
       await pumpApp(tester);
       await tester.tap(heartOf('Song 3'));
       await tester.pumpAndSettle();
@@ -289,8 +293,7 @@ void main() {
       expect(favorites.requests, ['add:3', 'remove:3', 'add:3']);
     });
 
-    testWidgets('failed like flips back with an error message',
-        (tester) async {
+    testWidgets('failed like flips back with an error message', (tester) async {
       await pumpApp(tester);
       favorites.failNext = FakeTracksRepository.serverError;
 

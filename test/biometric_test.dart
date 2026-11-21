@@ -71,8 +71,9 @@ void main() {
     });
   });
 
-  testWidgets('saved session + biometric on → auto-prompt → unlocked',
-      (tester) async {
+  testWidgets('saved session + biometric on → auto-prompt → unlocked', (
+    tester,
+  ) async {
     await pumpApp(tester, storage: savedSession(), biometricOn: true);
 
     // The lock screen prompted on open; the (fake) scan succeeded.
@@ -93,8 +94,9 @@ void main() {
     expect(find.byType(AppShell), findsOneWidget);
   });
 
-  testWidgets('"use password" signs out and turns biometrics off',
-      (tester) async {
+  testWidgets('"use password" signs out and turns biometrics off', (
+    tester,
+  ) async {
     biometric.nextResult = BiometricResult.cancelled;
     final storage = savedSession();
     await pumpApp(tester, storage: storage, biometricOn: true);

@@ -43,7 +43,9 @@ void main() {
   group('trackListProvider (paging)', () {
     test('first page, then loadMore appends until the end', () async {
       watch(TrackQuery.all);
-      final first = await container.read(trackListProvider(TrackQuery.all).future);
+      final first = await container.read(
+        trackListProvider(TrackQuery.all).future,
+      );
       expect(first.items.map((t) => t.id), ['1', '2', '3']);
       expect(first.hasMore, isTrue);
       expect(first.totalCount, 8);
@@ -52,7 +54,9 @@ void main() {
       expect(ids(TrackQuery.all), ['1', '2', '3', '4', '5', '6']);
 
       await ctrl(TrackQuery.all).loadMore();
-      final last = container.read(trackListProvider(TrackQuery.all)).requireValue;
+      final last = container
+          .read(trackListProvider(TrackQuery.all))
+          .requireValue;
       expect(last.items, hasLength(8));
       expect(last.hasMore, isFalse);
 
@@ -109,7 +113,10 @@ void main() {
         container.read(trackListProvider(TrackQuery.all).future),
         throwsA(isA<ApiException>()),
       );
-      expect(container.read(trackListProvider(TrackQuery.all)).hasError, isTrue);
+      expect(
+        container.read(trackListProvider(TrackQuery.all)).hasError,
+        isTrue,
+      );
 
       await ctrl(TrackQuery.all).refresh();
       expect(ids(TrackQuery.all), ['1', '2', '3']);
@@ -124,7 +131,10 @@ void main() {
       await ctrl(TrackQuery.all).refresh();
 
       expect(ids(TrackQuery.all), ['new', '1', '2']);
-      expect(container.read(trackListProvider(TrackQuery.all)).requireValue.page, 1);
+      expect(
+        container.read(trackListProvider(TrackQuery.all)).requireValue.page,
+        1,
+      );
     });
 
     test('a page that arrives after a refresh is dropped', () async {
@@ -234,21 +244,27 @@ void main() {
       expect(featured.map((t) => t.id), ['f1', 'f2']);
     });
 
-    test('artists: most frequent first, from featured + loaded tracks',
-        () async {
-      repo.featuredTracks = [
-        fakeTrack('f1', artist: 'Dariush'),
-        fakeTrack('f2', artist: 'Dariush'),
-        fakeTrack('f3', artist: 'Dariush'),
-      ];
-      watch(TrackQuery.all);
-      container.listen(homeArtistsProvider, (_, _) {});
-      await container.read(featuredTracksProvider.future);
-      await container.read(trackListProvider(TrackQuery.all).future);
+    test(
+      'artists: most frequent first, from featured + loaded tracks',
+      () async {
+        repo.featuredTracks = [
+          fakeTrack('f1', artist: 'Dariush'),
+          fakeTrack('f2', artist: 'Dariush'),
+          fakeTrack('f3', artist: 'Dariush'),
+        ];
+        watch(TrackQuery.all);
+        container.listen(homeArtistsProvider, (_, _) {});
+        await container.read(featuredTracksProvider.future);
+        await container.read(trackListProvider(TrackQuery.all).future);
 
-      // featured: Dariush ×3; page 1: Googoosh ×2 (1, 3), Ebi ×1 (2)
-      expect(container.read(homeArtistsProvider), ['Dariush', 'Googoosh', 'Ebi']);
-    });
+        // featured: Dariush ×3; page 1: Googoosh ×2 (1, 3), Ebi ×1 (2)
+        expect(container.read(homeArtistsProvider), [
+          'Dariush',
+          'Googoosh',
+          'Ebi',
+        ]);
+      },
+    );
 
     test('topArtists ignores blanks and respects the limit', () {
       final tracks = [

@@ -31,7 +31,8 @@ void main() {
   });
   tearDown(() => container.dispose());
 
-  PlayerController player() => container.read(playerControllerProvider.notifier);
+  PlayerController player() =>
+      container.read(playerControllerProvider.notifier);
   NowPlaying now() => container.read(playerControllerProvider);
 
   /// Engine events are delivered asynchronously.
@@ -42,18 +43,20 @@ void main() {
     expect(now().track, isNull);
   });
 
-  test('playQueue loads the whole list at the tapped index and plays',
-      () async {
-    await player().playQueue(queue, 2);
-    await settle();
+  test(
+    'playQueue loads the whole list at the tapped index and plays',
+    () async {
+      await player().playQueue(queue, 2);
+      await settle();
 
-    expect(engine.calls, ['load:4@2', 'play']);
-    expect(now().track?.id, '3');
-    expect(now().queue, hasLength(4));
-    expect(now().playing, isTrue);
-    expect(now().hasNext, isTrue);
-    expect(now().hasPrevious, isTrue);
-  });
+      expect(engine.calls, ['load:4@2', 'play']);
+      expect(now().track?.id, '3');
+      expect(now().queue, hasLength(4));
+      expect(now().playing, isTrue);
+      expect(now().hasNext, isTrue);
+      expect(now().hasPrevious, isTrue);
+    },
+  );
 
   test('tapping the current track again does not reload it', () async {
     await player().playQueue(queue, 0);

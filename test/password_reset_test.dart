@@ -51,8 +51,10 @@ void main() {
     await container.read(authControllerProvider.future);
     await reset().sendCode('a@b.co');
 
-    final signedIn =
-        await reset().confirm(code: '۱۲۳۴۵۶', newPassword: 'newPass1');
+    final signedIn = await reset().confirm(
+      code: '۱۲۳۴۵۶',
+      newPassword: 'newPass1',
+    );
 
     expect(signedIn, isTrue);
     expect(storage.tokens?.accessToken, 'acc');
@@ -80,8 +82,9 @@ void main() {
     await repo.login(email: 'a@b.co', password: 'oldPass1'); // still valid
   });
 
-  testWidgets('login → forgot password → code + new password → signed in',
-      (tester) async {
+  testWidgets('login → forgot password → code + new password → signed in', (
+    tester,
+  ) async {
     final repo = FakeAuthRepository()..addVerifiedAccount('a@b.co', 'oldPass1');
     await tester.pumpWidget(
       ProviderScope(

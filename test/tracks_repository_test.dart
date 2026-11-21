@@ -10,30 +10,30 @@ import 'helpers/fake_server.dart';
 
 /// A track exactly as the course server returns it.
 Map<String, dynamic> trackJson(String id, {int duration = 238}) => {
-      'id': id,
-      'title': 'Ye Chizi Begoo (feat. Armin 2afm)',
-      'artist': 'Amir Tataloo',
-      'album': 'Tatality',
-      'cover_url': 'https://lh3.googleusercontent.com/cover-$id',
-      'duration': duration,
-      'stream_url': 'https://soundify.easyfound.ir/api/v1/tracks/$id/stream/',
-      'is_favorite': false,
-    };
+  'id': id,
+  'title': 'Ye Chizi Begoo (feat. Armin 2afm)',
+  'artist': 'Amir Tataloo',
+  'album': 'Tatality',
+  'cover_url': 'https://lh3.googleusercontent.com/cover-$id',
+  'duration': duration,
+  'stream_url': 'https://soundify.easyfound.ir/api/v1/tracks/$id/stream/',
+  'is_favorite': false,
+};
 
 Map<String, dynamic> page(List<String> ids, {bool hasNext = false}) => {
-      'count': 588,
-      'next': hasNext ? 'https://soundify.easyfound.ir/api/v1/tracks?page=2' : null,
-      'previous': null,
-      'results': [for (final id in ids) trackJson(id)],
-    };
+  'count': 588,
+  'next': hasNext ? 'https://soundify.easyfound.ir/api/v1/tracks?page=2' : null,
+  'previous': null,
+  'results': [for (final id in ids) trackJson(id)],
+};
 
 void main() {
   late FakeServer server;
   late TracksRepository repo;
 
   TracksRepository repoFor(FakeServer s) => TracksRepository(
-        Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = s,
-      );
+    Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = s,
+  );
 
   group('Track.fromJson', () {
     test('reads every field of the real response', () {
@@ -79,8 +79,7 @@ void main() {
       server = FakeServer((o, _) async => (200, page(['A'], hasNext: true)));
       repo = repoFor(server);
 
-      final result =
-          await repo.list(page: 2, query: '  ebi ', artist: 'Ebi');
+      final result = await repo.list(page: 2, query: '  ebi ', artist: 'Ebi');
 
       final params = server.requests.single.queryParameters;
       expect(server.requests.single.path, '/tracks/');
@@ -115,7 +114,12 @@ void main() {
 
     test('server error → ApiException with Persian message', () async {
       server = FakeServer(
-        (o, _) async => (500, {'error': {'code': 'server_error', 'message': 'x'}}),
+        (o, _) async => (
+          500,
+          {
+            'error': {'code': 'server_error', 'message': 'x'},
+          },
+        ),
       );
       repo = repoFor(server);
 

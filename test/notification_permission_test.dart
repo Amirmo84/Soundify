@@ -16,9 +16,7 @@ void main() {
     FakeNotificationPermission permission,
   ) async {
     final c = ProviderContainer(
-      overrides: [
-        ...await appTestOverrides(notifications: permission),
-      ],
+      overrides: [...await appTestOverrides(notifications: permission)],
     );
     addTearDown(c.dispose);
     return c;

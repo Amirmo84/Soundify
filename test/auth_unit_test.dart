@@ -41,17 +41,21 @@ void main() {
     });
 
     test('register: verification_required', () {
-      final r = RegisterResult.fromJson(
-        {'message': 'sent', 'user_id': 3, 'verification_required': true},
-      );
+      final r = RegisterResult.fromJson({
+        'message': 'sent',
+        'user_id': 3,
+        'verification_required': true,
+      });
       expect(r.verificationRequired, isTrue);
     });
 
     test('otp/request: resend_after, with fallback', () {
       expect(
-        OtpRequestResult.fromJson(
-          {'message': 'm', 'expires_in': 300, 'resend_after': 45},
-        ).resendAfter,
+        OtpRequestResult.fromJson({
+          'message': 'm',
+          'expires_in': 300,
+          'resend_after': 45,
+        }).resendAfter,
         const Duration(seconds: 45),
       );
       expect(

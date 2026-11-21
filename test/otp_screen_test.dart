@@ -11,10 +11,8 @@ import 'package:soundify/features/shell/app_shell.dart';
 import 'helpers/fakes.dart';
 
 void main() {
-  testWidgets(
-      'OTP flow: email → code with countdown → verified → '
-      'back to login with email filled → password → signed in',
-      (tester) async {
+  testWidgets('OTP flow: email → code with countdown → verified → '
+      'back to login with email filled → password → signed in', (tester) async {
     final repo = FakeAuthRepository()..addVerifiedAccount('a@b.co', 'passw0rd');
     final storage = MemoryTokenStorage();
     await tester.pumpWidget(

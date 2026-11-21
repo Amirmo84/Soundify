@@ -26,13 +26,12 @@ void main() {
       bool seen = true,
       AsyncValue<AuthSession> auth = signedOut,
       bool locked = false,
-    }) =>
-        appRedirect(
-          location: location,
-          onboardingSeen: seen,
-          auth: auth,
-          locked: locked,
-        );
+    }) => appRedirect(
+      location: location,
+      onboardingSeen: seen,
+      auth: auth,
+      locked: locked,
+    );
 
     test('first launch → onboarding, from anywhere', () {
       expect(go(Routes.splash, seen: false), Routes.onboarding);
@@ -86,8 +85,9 @@ void main() {
         overrides: [
           ...await appTestOverrides(prefs: prefs),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
-          tokenStorageProvider
-              .overrideWithValue(storage ?? MemoryTokenStorage()),
+          tokenStorageProvider.overrideWithValue(
+            storage ?? MemoryTokenStorage(),
+          ),
         ],
         child: const SoundifyApp(),
       ),
@@ -95,8 +95,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('first launch: onboarding → "شروع کنید" → login, saved',
-      (tester) async {
+  testWidgets('first launch: onboarding → "شروع کنید" → login, saved', (
+    tester,
+  ) async {
     await pumpApp(tester, prefs: {PrefKeys.onboardingSeen: false});
     expect(find.byType(OnboardingScreen), findsOneWidget);
 
@@ -126,8 +127,9 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('saved session → straight to the tabs; tabs switch',
-      (tester) async {
+  testWidgets('saved session → straight to the tabs; tabs switch', (
+    tester,
+  ) async {
     await pumpApp(
       tester,
       storage: MemoryTokenStorage()..tokens = FakeAuthRepository.tokens,
@@ -140,8 +142,7 @@ void main() {
     expect(find.text('پلی‌لیست‌ها'), findsOneWidget);
   });
 
-  testWidgets('logout from profile (after confirming) → login',
-      (tester) async {
+  testWidgets('logout from profile (after confirming) → login', (tester) async {
     final storage = MemoryTokenStorage()..tokens = FakeAuthRepository.tokens;
     await pumpApp(tester, storage: storage);
 

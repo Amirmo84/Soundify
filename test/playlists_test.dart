@@ -37,15 +37,15 @@ void main() {
 
     test('PlaylistDetail: tracks ordered by position; cover from first', () {
       Map<String, dynamic> t(String id, int position) => {
-            'id': id,
-            'title': 'Yellow',
-            'artist': 'Coldplay',
-            'album': 'Parachutes',
-            'cover_url': 'https://c/$id',
-            'duration': 267,
-            'stream_url': 'https://s/$id',
-            'position': position,
-          };
+        'id': id,
+        'title': 'Yellow',
+        'artist': 'Coldplay',
+        'album': 'Parachutes',
+        'cover_url': 'https://c/$id',
+        'duration': 267,
+        'stream_url': 'https://s/$id',
+        'position': position,
+      };
       final p = Playlist.fromJson({
         'id': 1,
         'name': 'My Favorites',
@@ -81,13 +81,19 @@ void main() {
           );
         }
         if (o.path.endsWith('/tracks/') && o.method == 'POST') {
-          return (409, {'error': {'code': 'conflict', 'message': 'x'}});
+          return (
+            409,
+            {
+              'error': {'code': 'conflict', 'message': 'x'},
+            },
+          );
         }
         if (o.method == 'DELETE') return (204, null);
         return (201, {'id': 9, 'name': 'New', 'description': ''});
       });
       repo = PlaylistsRepository(
-        Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = server,
+        Dio(BaseOptions(baseUrl: 'https://api.test'))
+          ..httpClientAdapter = server,
       );
     });
 
@@ -294,13 +300,17 @@ void main() {
       expect(playlists.requests, contains('create:Road trip'));
     });
 
-    testWidgets('⋮ on Home → add to playlist → shows in the playlist',
-        (tester) async {
+    testWidgets('⋮ on Home → add to playlist → shows in the playlist', (
+      tester,
+    ) async {
       await pumpApp(tester);
       final id = playlists.seed('Mix');
       // Reload the list so the sheet shows the seeded playlist.
       await openPlaylistsTab(tester);
-      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, 300));
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, 300),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('خانه'));
       await tester.pumpAndSettle();
@@ -328,12 +338,17 @@ void main() {
       expect(find.widgetWithText(TrackTile, 'Song 2'), findsOneWidget);
     });
 
-    testWidgets('remove a track (swipe), rename, then delete',
-        (tester) async {
+    testWidgets('remove a track (swipe), rename, then delete', (tester) async {
       await pumpApp(tester);
-      final id = playlists.seed('Mix', tracks: [fakeTrack('1'), fakeTrack('2')]);
+      final id = playlists.seed(
+        'Mix',
+        tracks: [fakeTrack('1'), fakeTrack('2')],
+      );
       await openPlaylistsTab(tester);
-      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, 300));
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, 300),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mix'));
       await tester.pumpAndSettle();

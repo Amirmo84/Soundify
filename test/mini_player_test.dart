@@ -48,8 +48,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('hidden until something plays; then title, artist, pause',
-      (tester) async {
+  testWidgets('hidden until something plays; then title, artist, pause', (
+    tester,
+  ) async {
     await pumpApp(tester);
     expect(inMini(find.byType(Row)), findsNothing);
 
@@ -110,13 +111,16 @@ void main() {
     expect(inMini(find.text('Song 1')), findsOneWidget);
   });
 
-  testWidgets('the playing track is highlighted in the list',
-      (tester) async {
+  testWidgets('the playing track is highlighted in the list', (tester) async {
     await pumpApp(tester);
     await playSong(tester, 'Song 2');
 
-    final tile = tester.widget<TrackTile>(find.widgetWithText(TrackTile, 'Song 2'));
-    final other = tester.widget<TrackTile>(find.widgetWithText(TrackTile, 'Song 1'));
+    final tile = tester.widget<TrackTile>(
+      find.widgetWithText(TrackTile, 'Song 2'),
+    );
+    final other = tester.widget<TrackTile>(
+      find.widgetWithText(TrackTile, 'Song 1'),
+    );
     expect(tile.isCurrent, isTrue);
     expect(other.isCurrent, isFalse);
     expect(find.byIcon(Icons.graphic_eq_rounded), findsOneWidget);

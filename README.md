@@ -291,6 +291,11 @@ Checks run once per launch (`safe_device`) and are shown to the user:
   buffered part and elapsed / total time (Persian digits), previous ·
   play/pause · next, shuffle, repeat (off / all / one) and an **equalizer**
   (Android's built-in effect: on/off + per-band gain).
+- **Volume slider** in the full player: controls the phone's **media
+  volume** (the one the hardware buttons change) and follows the buttons /
+  system panel live; the speaker icon mutes and restores. Done with a small
+  `MethodChannel` + `EventChannel` in `MainActivity.kt` (a `ContentObserver`
+  reports every volume change).
 - **Background playback** (`just_audio_background`): keeps playing with the
   screen off or the app in the background; an **audio session** for music
   pauses for calls and when headphones are unplugged.
@@ -391,7 +396,7 @@ needed.
 
 ## 5. Tests
 
-`flutter test` — **188 tests**, no network or device needed (fake server,
+`flutter test` — **191 tests**, no network or device needed (fake server,
 in-memory storage, fake biometric sensor and fake security checker in
 `test/helpers/fakes.dart`).
 
@@ -415,7 +420,7 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `playlists_test.dart` | playlist parsing, every CRUD request (method, path, body; 409 on add), instant edit/delete/remove with rollback, create via dialog, add from Home's ⋮, swipe-remove, rename, delete |
 | `player_controller_test.dart` | queue playback, no reload of the current track, auto-advance, play/pause, next/previous (3 s rule), shuffle/repeat, load failure, logout stops, notification info |
 | `mini_player_test.dart` | shown while playing, controls, progress, across tabs, playing-track highlight, error messages |
-| `player_screen_test.dart` | opens with the current track, seek bar (Persian times, buffered, seek on release), controls, shuffle/repeat, like, equalizer sheet, close, swipe down to close |
+| `player_screen_test.dart` | opens with the current track, seek bar (Persian times, buffered, seek on release), controls, shuffle/repeat, like, equalizer sheet, close, swipe down to close, volume (drag, hardware buttons, mute/restore) |
 | `notification_permission_test.dart` | asks once at the first playback, not when already granted |
 | `app_message_test.dart` | success / error / info message colours and icons, light & dark |
 
@@ -459,7 +464,7 @@ lib/
     security/                   biometric service, device security checks
     theme/                      colours, light/dark themes, theme mode
     utils/                      countdown timer, Persian digits & durations
-    platform/                   notification permission (Android 13+)
+    platform/                   notification permission (Android 13+), media volume
   data/
     models/                     Track, Playlist, Paged, AuthTokens, User, auth results
     repositories/               Auth, Tracks, Favorites, Playlists repositories

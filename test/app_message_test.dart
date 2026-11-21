@@ -12,8 +12,9 @@ void main() {
     (MessageType.info, AppPalette.messageInfo, Icons.info),
   ]) {
     for (final dark in [false, true]) {
-      testWidgets('$type message: colour + icon (${dark ? 'dark' : 'light'})',
-          (tester) async {
+      testWidgets('$type message: colour + icon (${dark ? 'dark' : 'light'})', (
+        tester,
+      ) async {
         await tester.pumpWidget(
           MaterialApp(
             theme: dark ? AppTheme.dark() : AppTheme.light(),

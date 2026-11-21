@@ -27,8 +27,7 @@ void main() {
     expect(Localizations.localeOf(context).languageCode, 'fa');
   });
 
-  testWidgets('login form validates before calling the server',
-      (tester) async {
+  testWidgets('login form validates before calling the server', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

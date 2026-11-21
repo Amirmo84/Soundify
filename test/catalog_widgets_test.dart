@@ -8,13 +8,13 @@ import 'package:soundify/shared/widgets/status_views.dart';
 import 'package:soundify/shared/widgets/track_tile.dart';
 
 Widget host(Widget child) => MaterialApp(
-      theme: AppTheme.light(),
-      // Persian RTL like the real app.
-      home: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Scaffold(body: child),
-      ),
-    );
+  theme: AppTheme.light(),
+  // Persian RTL like the real app.
+  home: Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(body: child),
+  ),
+);
 
 const track = Track(
   id: 'MLHI',
@@ -27,12 +27,11 @@ const track = Track(
 );
 
 void main() {
-  testWidgets('TrackTile: title, "artist · album", Persian duration, tap',
-      (tester) async {
+  testWidgets('TrackTile: title, "artist · album", Persian duration, tap', (
+    tester,
+  ) async {
     var taps = 0;
-    await tester.pumpWidget(
-      host(TrackTile(track: track, onTap: () => taps++)),
-    );
+    await tester.pumpWidget(host(TrackTile(track: track, onTap: () => taps++)));
 
     expect(find.text('Khoone Khoobe'), findsOneWidget);
     expect(find.text('Amir Tataloo · Tatality'), findsOneWidget);
@@ -42,8 +41,9 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('TrackTile: empty album → artist only; trailing shown',
-      (tester) async {
+  testWidgets('TrackTile: empty album → artist only; trailing shown', (
+    tester,
+  ) async {
     const noAlbum = Track(
       id: 'x',
       title: 't',
@@ -61,8 +61,9 @@ void main() {
     expect(find.byIcon(Icons.favorite), findsOneWidget);
   });
 
-  testWidgets('CoverImage without URL shows the music-note placeholder',
-      (tester) async {
+  testWidgets('CoverImage without URL shows the music-note placeholder', (
+    tester,
+  ) async {
     await tester.pumpWidget(host(const CoverImage(url: '', size: 52)));
     expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
   });

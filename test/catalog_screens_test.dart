@@ -52,8 +52,9 @@ void main() {
   }
 
   group('Home', () {
-    testWidgets('greeting, featured, artist chips, all tracks with count',
-        (tester) async {
+    testWidgets('greeting, featured, artist chips, all tracks with count', (
+      tester,
+    ) async {
       await pumpHome(tester);
 
       expect(find.text('سلام amir!'), findsOneWidget);
@@ -96,8 +97,9 @@ void main() {
       expect(find.text('مشکلی پیش آمد'), findsNothing);
     });
 
-    testWidgets('artist chip → artist page with that artist only',
-        (tester) async {
+    testWidgets('artist chip → artist page with that artist only', (
+      tester,
+    ) async {
       await pumpHome(tester);
 
       await tester.tap(find.widgetWithText(ActionChip, 'Ebi'));
@@ -112,8 +114,9 @@ void main() {
       expect(find.text('جست‌وجو'), findsOneWidget);
     });
 
-    testWidgets('tapping a track plays it, with the list as the queue',
-        (tester) async {
+    testWidgets('tapping a track plays it, with the list as the queue', (
+      tester,
+    ) async {
       await pumpHome(tester);
       await tester.tap(find.widgetWithText(TrackTile, 'Song 2'));
       await tester.pumpAndSettle();
@@ -129,8 +132,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('hint first; results 400 ms after typing stops',
-        (tester) async {
+    testWidgets('hint first; results 400 ms after typing stops', (
+      tester,
+    ) async {
       await openSearch(tester);
       expect(find.text('جست‌وجوی آهنگ'), findsOneWidget);
       final before = tracks.calls.length;
