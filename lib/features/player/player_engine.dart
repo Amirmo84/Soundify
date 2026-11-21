@@ -100,6 +100,28 @@ abstract class PlayerEngine {
   Future<void> dispose();
 }
 
+/// Where "next" (`offset` +1) or "previous" (-1) goes from [current] in
+/// [order] (the play order — shuffled or not). Wraps around only with
+/// repeat-all. Repeat-one only decides what happens when a track *ends*;
+/// the buttons still change track (just_audio alone would restart the same
+/// track, so the player looked stuck with repeat-one on).
+int? skipTarget({
+  required List<int> order,
+  required int? current,
+  required int offset,
+  required PlayerRepeat repeat,
+}) {
+  if (current == null) return null;
+  final pos = order.indexOf(current);
+  if (pos < 0) return null;
+  var target = pos + offset;
+  if (target < 0 || target >= order.length) {
+    if (repeat != PlayerRepeat.all) return null;
+    target %= order.length; // Dart's % is never negative
+  }
+  return order[target];
+}
+
 /// The notification / lock-screen info for [track].
 MediaItem mediaItemFor(Track track) => MediaItem(
       id: track.id,
@@ -176,15 +198,29 @@ class AudioPlayerEngine implements PlayerEngine {
             processing == ProcessingState.buffering,
         completed: processing == ProcessingState.completed,
         shuffle: _player.shuffleModeEnabled,
-        repeat: switch (_player.loopMode) {
-          LoopMode.off => PlayerRepeat.off,
-          LoopMode.all => PlayerRepeat.all,
-          LoopMode.one => PlayerRepeat.one,
-        },
-        hasNext: _player.hasNext,
-        hasPrevious: _player.hasPrevious,
+        repeat: _repeat,
+        hasNext: _target(1) != null,
+        hasPrevious: _target(-1) != null,
       ),
     );
+  }
+
+  PlayerRepeat get _repeat => switch (_player.loopMode) {
+        LoopMode.off => PlayerRepeat.off,
+        LoopMode.all => PlayerRepeat.all,
+        LoopMode.one => PlayerRepeat.one,
+      };
+
+  int? _target(int offset) => skipTarget(
+        order: _player.effectiveIndices,
+        current: _player.currentIndex,
+        offset: offset,
+        repeat: _repeat,
+      );
+
+  Future<void> _skip(int offset) async {
+    final target = _target(offset);
+    if (target != null) await _player.seek(Duration.zero, index: target);
   }
 
   @override
@@ -214,10 +250,10 @@ class AudioPlayerEngine implements PlayerEngine {
   Future<void> seek(Duration position) => _player.seek(position);
 
   @override
-  Future<void> next() => _player.seekToNext();
+  Future<void> next() => _skip(1);
 
   @override
-  Future<void> previous() => _player.seekToPrevious();
+  Future<void> previous() => _skip(-1);
 
   @override
   Future<void> setShuffle(bool enabled) async {

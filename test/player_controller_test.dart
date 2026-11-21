@@ -152,6 +152,94 @@ void main() {
     expect(seen, [PlayerRepeat.all, PlayerRepeat.one, PlayerRepeat.off]);
   });
 
+  group('repeat', () {
+    Future<void> setRepeat(PlayerRepeat mode) async {
+      while (now().repeat != mode) {
+        await player().cycleRepeat();
+        await settle();
+      }
+    }
+
+    test('one: a track ending plays it again', () async {
+      await player().playQueue(queue, 1);
+      await settle();
+      await setRepeat(PlayerRepeat.one);
+
+      engine.finishTrack();
+      await settle();
+      expect(now().track?.id, '2');
+    });
+
+    test('one: next / previous still change track', () async {
+      await player().playQueue(queue, 1);
+      await settle();
+      await setRepeat(PlayerRepeat.one);
+      expect(now().hasNext, isTrue);
+
+      await player().next();
+      await settle();
+      expect(now().track?.id, '3');
+
+      await player().previous();
+      await settle();
+      expect(now().track?.id, '2');
+    });
+
+    test('all: the end of the queue wraps to the start', () async {
+      await player().playQueue(queue, 3);
+      await settle();
+      expect(now().hasNext, isFalse); // off: last track
+      await setRepeat(PlayerRepeat.all);
+      expect(now().hasNext, isTrue);
+
+      engine.finishTrack();
+      await settle();
+      expect(now().track?.id, '1');
+    });
+
+    test('off: the queue stops at the last track', () async {
+      await player().playQueue(queue, 3);
+      await settle();
+      engine.finishTrack();
+      await settle();
+      expect(now().track?.id, '4');
+      expect(now().hasNext, isFalse);
+    });
+  });
+
+  group('skipTarget (next / previous rule)', () {
+    const order = [2, 0, 3, 1]; // e.g. shuffled
+    int? target(int? current, int offset, PlayerRepeat repeat) => skipTarget(
+      order: order,
+      current: current,
+      offset: offset,
+      repeat: repeat,
+    );
+
+    test('follows the play order', () {
+      expect(target(0, 1, PlayerRepeat.off), 3);
+      expect(target(0, -1, PlayerRepeat.off), 2);
+    });
+
+    test('ends: nothing, except repeat-all wraps', () {
+      expect(target(1, 1, PlayerRepeat.off), isNull);
+      expect(target(2, -1, PlayerRepeat.off), isNull);
+      expect(target(1, 1, PlayerRepeat.one), isNull);
+      expect(target(1, 1, PlayerRepeat.all), 2);
+      expect(target(2, -1, PlayerRepeat.all), 1);
+    });
+
+    test('repeat-one moves to another track (not the same one)', () {
+      expect(target(0, 1, PlayerRepeat.one), 3);
+      expect(target(0, -1, PlayerRepeat.one), 2);
+    });
+
+    test('nothing loaded → null', () {
+      expect(target(null, 1, PlayerRepeat.all), isNull);
+      expect(target(9, 1, PlayerRepeat.all), isNull);
+    });
+  });
+
   test('load failure → PlayerFailure, not stuck loading', () async {
     engine.failNextLoad = true;
     await expectLater(

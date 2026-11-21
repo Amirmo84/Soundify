@@ -397,7 +397,7 @@ needed.
 
 ## 5. Tests
 
-`flutter test` — **191 tests**, no network or device needed (fake server,
+`flutter test` — **199 tests**, no network or device needed (fake server,
 in-memory storage, fake biometric sensor and fake security checker in
 `test/helpers/fakes.dart`).
 
@@ -419,7 +419,7 @@ in-memory storage, fake biometric sensor and fake security checker in
 | `catalog_screens_test.dart` | home sections, infinite scroll, error → retry, artist page, search (debounce, short input, no results, clear) |
 | `favorites_test.dart` | real list response parsing, 409 & 404 as success, optimistic like/unlike, rollback on error, double tap, ♡ on home → favorites tab, undo |
 | `playlists_test.dart` | playlist parsing, every CRUD request (method, path, body; 409 on add), instant edit/delete/remove with rollback, create via dialog, add from Home's ⋮, swipe-remove, rename, delete |
-| `player_controller_test.dart` | queue playback, no reload of the current track, auto-advance, play/pause, next/previous (3 s rule), shuffle/repeat, load failure, logout stops, notification info |
+| `player_controller_test.dart` | queue playback, no reload of the current track, auto-advance, play/pause, next/previous (3 s rule), shuffle, repeat (one replays the ending track but ⏭/⏮ still change track; all wraps; off stops at the end), load failure, logout stops, notification info |
 | `mini_player_test.dart` | shown while playing, controls, progress, across tabs, playing-track highlight, error messages |
 | `player_screen_test.dart` | opens with the current track, seek bar (Persian times, buffered, seek on release), controls, shuffle/repeat, like, equalizer sheet, close, swipe down to close, volume (drag, hardware buttons, mute/restore) |
 | `notification_permission_test.dart` | asks once at the first playback, not when already granted |

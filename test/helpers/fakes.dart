@@ -547,14 +547,23 @@ class FakePlayerEngine implements PlayerEngine {
       playing: playing,
       shuffle: shuffle,
       repeat: repeat,
-      hasNext: index != null && index! < queue.length - 1,
-      hasPrevious: index != null && index! > 0,
+      hasNext: _target(1) != null,
+      hasPrevious: _target(-1) != null,
     ),
   );
 
-  /// Simulates the current track ending and the next one starting.
+  /// Same rule as the real engine (play order = queue order here).
+  int? _target(int offset) => skipTarget(
+    order: [for (var i = 0; i < queue.length; i++) i],
+    current: index,
+    offset: offset,
+    repeat: repeat,
+  );
+
+  /// Simulates the current track ending: repeat-one plays it again,
+  /// otherwise the next one starts (wrapping with repeat-all).
   void finishTrack() {
-    if (index != null && index! < queue.length - 1) index = index! + 1;
+    if (repeat != PlayerRepeat.one) index = _target(1) ?? index;
     position = Duration.zero;
     emit();
   }
@@ -598,13 +607,16 @@ class FakePlayerEngine implements PlayerEngine {
   @override
   Future<void> next() async {
     calls.add('next');
-    finishTrack();
+    index = _target(1) ?? index;
+    position = Duration.zero;
+    emit();
   }
 
   @override
   Future<void> previous() async {
     calls.add('previous');
-    if (index != null && index! > 0) index = index! - 1;
+    index = _target(-1) ?? index;
+    position = Duration.zero;
     emit();
   }
 
